@@ -16,13 +16,12 @@ import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-_FAILED = re.compile(r"failed assertion (\S+) at (\S+) step (\d+)")
+_FAILED = re.compile(r"failed assertion (\S+) at (\S+?)(?: step (\d+))?[ \t]*$", re.MULTILINE)
 _REACHED = re.compile(r"reached cover statement (\S+) at (\S+) step (\d+)")
 _UNREACHED = re.compile(r"unreached cover statement (\S+)")
 _TRACE = re.compile(r"(?:counterexample|cover) trace: (\S+)")
 _ELAPSED = re.compile(r"Elapsed clock time \[H:MM:SS \(secs\)\]: \S+ \((\d+)\)")
 _ERROR = re.compile(r"ERROR: (.*)")
-_ENGINE_FAIL = re.compile(r"summary: engine_\d+ \([^)]*\) returned FAIL")
 
 
 def _unreached_summary(log: str) -> list[str]:
@@ -45,7 +44,7 @@ def _unreached_summary(log: str) -> list[str]:
 @dataclass
 class TaskResult:
     status: str                    # PASS | FAIL | UNKNOWN | TIMEOUT | ERROR | MISSING
-    failed: list[tuple[str, int]] = field(default_factory=list)
+    failed: list[tuple[str, int | None]] = field(default_factory=list)
     reached: list[tuple[str, int]] = field(default_factory=list)
     unreached: list[str] = field(default_factory=list)
     traces: list[str] = field(default_factory=list)
@@ -75,7 +74,7 @@ def parse_task(task_dir: Path) -> TaskResult:
     status = status_file.read_text().split()[0] if status_file.read_text().split() else "ERROR"
     log = log_file.read_text(errors="replace") if log_file.exists() else ""
     r = TaskResult(status)
-    r.failed = [(n, int(s)) for n, _, s in _FAILED.findall(log)]
+    r.failed = [(n, int(s) if s else None) for n, _, s in _FAILED.findall(log)]
     r.reached = [(n, int(s)) for n, _, s in _REACHED.findall(log)]
     r.unreached = sorted(set(_UNREACHED.findall(log)) | set(_unreached_summary(log)))
     r.traces = [str((task_dir.parent / t).resolve()) if not Path(t).is_absolute() else t
@@ -84,8 +83,9 @@ def parse_task(task_dir: Path) -> TaskResult:
     r.seconds = int(m[-1]) if m else 0
     errs = _ERROR.findall(log)
     r.error = errs[-1] if errs else ""
-    if r.status == "ERROR" and _ENGINE_FAIL.search(log):
-        # the engine found a counterexample but the trace could not be replayed
+    if r.status == "ERROR" and r.failed:
+        # A parsed failed assertion is the evidence of a counterexample. An engine or
+        # model-building error alone, including a logic loop, is not such evidence.
         r.status = "FAIL"
         r.error = "counterexample without trace: " + r.error
     return r
@@ -93,11 +93,13 @@ def parse_task(task_dir: Path) -> TaskResult:
 
 def combine(model: str, prove: TaskResult, cover: TaskResult) -> ModelResult:
     t = prove.seconds + cover.seconds
+    if prove.status == "FAIL" and not prove.failed:
+        return ModelResult(model, "error",
+                           detail=prove.error or "SBY failed without a failed assertion", seconds=t)
     if prove.status == "FAIL":
-        step = prove.failed[0][1] if prove.failed else None
-        name = prove.failed[0][0] if prove.failed else ""
+        step, name = prove.failed[0][1], prove.failed[0][0]
         return ModelResult(model, "cex", step, prove.traces[0] if prove.traces else None,
-                           f"failed {name}" if name else (prove.error or "failed"), t)
+                           f"failed {name}", t)
     if prove.status in ("ERROR", "MISSING") or cover.status in ("ERROR", "MISSING"):
         msg = prove.error or cover.error or "no result"
         return ModelResult(model, "error", detail=msg, seconds=t)

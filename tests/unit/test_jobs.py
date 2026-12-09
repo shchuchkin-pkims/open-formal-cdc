@@ -44,6 +44,11 @@ def test_gray_job(tmp_path):
     assert "ticks_prove: formalff -declockgate" in sby
     assert "clk2ff_prove: multiclock on" in sby
     assert "ticks_prove: multiclock on" not in sby
+    script = sby.splitlines()
+    script = script[script.index("[script]") + 1:script.index("[files]")]
+    assert script[-3:] == ["opt_clean", "opt -full", ""]
+    assert script.index("opt -full") > script.index("ticks_prove: formalff -declockgate")
+    assert script.index("opt -full") > script.index("ticks_cover: formalff -declockgate")
     assert job.exposures == {"u.ptr": "ofcdc_s0"}
     w = (tmp_path / "job" / "wrapper_ticks.v").read_text()
     assert "assume (tick_a | tick_b)" in w

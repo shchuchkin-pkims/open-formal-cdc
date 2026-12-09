@@ -542,7 +542,7 @@ def build_job(cfg: Config, design: Design, nl: Netlist, check: Check, src_files:
     for m in models:
         if m == "ticks":
             lines += [f"{m}_prove: formalff -declockgate", f"{m}_cover: formalff -declockgate"]
-    lines += ["opt_clean", "", "[files]"]
+    lines += ["opt_clean", "opt -full", "", "[files]"]
     lines += [f"{rtl_rel}/{f}" for f in src_files]
     lines += list(dict.fromkeys(inst.lib_files)) + [f"wrapper_{m}.v" for m in models] + [""]
     (job_dir / "job.sby").write_text("\n".join(lines), encoding="utf-8")

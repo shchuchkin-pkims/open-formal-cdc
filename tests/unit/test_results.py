@@ -30,6 +30,15 @@ def test_parse_fail(tmp_path):
     assert r.traces[0].endswith("job_ticks_prove/engine_0/trace.vcd")
 
 
+def test_parse_fail_without_step(tmp_path):
+    log = LOG_FAIL.replace(" step 6", "")
+    r = parse_task(write(tmp_path / "job_ticks_prove", "FAIL 0 1\n", log))
+    assert r.status == "FAIL" and r.failed == [("ofcdc_top.chk_g.p_gray", None)]
+    result = combine("ticks", r, TaskResult("PASS"))
+    assert result.status == "cex" and result.step is None
+    assert result.trace.endswith("job_ticks_prove/engine_0/trace.vcd")
+
+
 def test_parse_cover(tmp_path):
     r = parse_task(write(tmp_path / "c", "FAIL 0 1\n", LOG_COVER))
     assert r.reached == [("ofcdc_top.chk_g.c_change", 4)]
@@ -50,6 +59,8 @@ def test_combine():
     assert combine("ticks", ok, TaskResult("TIMEOUT", unreached=["c"])).status == "unknown"
     assert combine("ticks", TaskResult("UNKNOWN"), ok).status == "unknown"
     assert combine("ticks", TaskResult("ERROR", error="boom"), ok).status == "error"
+    no_assertion = combine("ticks", TaskResult("FAIL", error="model error"), ok)
+    assert no_assertion.status == "error" and no_assertion.detail == "model error"
 
 
 def test_overall():
@@ -59,7 +70,19 @@ def test_overall():
 
 def test_fail_without_trace(tmp_path):
     log = ("SBY 1:00:00 [j] summary: engine_0 (abc pdr) returned FAIL\n"
+           "SBY 1:00:00 [j] summary:   failed assertion ofcdc_top.chk_g.p_gray at x.v:1 step 6\n"
            "SBY 1:00:00 [j] ERROR: engine_0: Could not determine aigsmt status.\n")
     r = parse_task(write(tmp_path / "j", "ERROR 16\n", log))
-    assert r.status == "FAIL" and "without trace" in r.error
-    assert combine("ticks", r, TaskResult("PASS")).status == "cex"
+    assert r.status == "FAIL" and r.failed == [("ofcdc_top.chk_g.p_gray", 6)]
+    assert "without trace" in r.error
+    result = combine("ticks", r, TaskResult("PASS"))
+    assert result.status == "cex" and result.step == 6 and result.trace is None
+
+
+def test_logic_loop_is_not_counterexample(tmp_path):
+    log = ("SBY 1:00:00 [j] summary: engine_0 (abc pdr) returned FAIL\n"
+           "SBY 1:00:00 [j] ERROR: Found logic loop in module ofcdc_top!\n")
+    r = parse_task(write(tmp_path / "j", "ERROR 16\n", log))
+    assert r.status == "ERROR" and r.error == "Found logic loop in module ofcdc_top!"
+    result = combine("ticks", r, TaskResult("PASS"))
+    assert result.status == "error" and result.step is None and result.trace is None

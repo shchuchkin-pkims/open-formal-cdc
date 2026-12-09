@@ -250,6 +250,8 @@ class _VariantInference:
             if not task.failed or model not in self.baseline_depth:
                 return FormalAnswer("unknown", detail=self._details(job))
             new = task.failed[0][1]
+            if new is None:
+                return FormalAnswer("unknown", detail=self._details(job))
             old = self.baseline_depth[model]
             quality.append(max(0.0, (new - old) / new) if new else 0.0)
         return FormalAnswer("cex", quality=min(quality), detail=self._details(job))
