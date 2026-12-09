@@ -1103,10 +1103,33 @@ class Analyzer:
         return out
 
     def _clock_root(self, bit: Bit) -> str | None:
-        for kind, name in self._root(bit):
-            if kind == "port" and name in self.clock_of_port:
-                return name
-        return None
+        seen: set[Bit] = set()
+
+        def visit(current: Bit, depth: int = 0) -> str | None:
+            if not isinstance(current, int) or current in seen or depth > 64:
+                return None
+            seen.add(current)
+            driver = self.g.driver.get(current)
+            if driver is None:
+                return None
+            if driver.kind == "port":
+                return driver.name if driver.name in self.clock_of_port else None
+            if driver.kind != "cell":
+                return None
+            cell = self.g.cells[driver.name]
+            if cell.is_ff:
+                return None
+            if cell.type in PASS_TYPES | INV_TYPES:
+                return visit(cell.conns["A"][0], depth + 1)
+            if cell.type in ("$and", "$_AND_", "$or", "$_OR_", "$logic_and", "$logic_or",
+                             "$mux", "$_MUX_"):
+                for _, _, input_bit in cell.inputs():
+                    root = visit(input_bit, depth + 1)
+                    if root is not None:
+                        return root
+            return None
+
+        return visit(bit)
 
     def _ff_path_exists(self, src: Bit, dst: Bit, max_depth: int = 4) -> bool:
         seen: set[tuple[Bit, int]] = set()
@@ -1150,6 +1173,9 @@ class Analyzer:
         return mux.conns["B"][self.g.driver[dnet].index]
 
     def _andor_clock_mux(self, output_cell: Cell) -> ClockMux | None:
+        if not any(port == "CLK" for bit in output_cell.conns.get("Y", [])
+                   for _, port, _ in self.g.loads.get(bit, [])):
+            return None
         legs = []
         for bit in output_cell.conns["A"] + output_cell.conns["B"]:
             cell = self.g.drv_cell(bit)

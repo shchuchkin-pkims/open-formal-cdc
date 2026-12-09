@@ -312,6 +312,31 @@ def test_plain_mux_has_no_andor_protocol():
     assert not assumptions
 
 
+def test_andor_detector_requires_clock_load():
+    raw = json.loads((DATA / "clock_mux_andor.json").read_text())
+    consumer = raw["modules"]["good_glitch_free_mux"]["cells"]["$driver$q"]
+    consumer["connections"]["D"] = consumer["connections"]["CLK"]
+    consumer["connections"]["CLK"] = [2]
+    g = Graph.from_json(raw, "good_glitch_free_mux")
+    st = analyze(g, [Clock("clk0", "clk0"), Clock("clk1", "clk1"), Clock("cs", "cs")],
+                 [Input("sel_d", "cs")], {"rst0", "rst1"})
+    assert st.clock_muxes == []
+
+
+def test_clock_root_stops_revisiting_structural_cycles():
+    from open_formal_cdc.structural.analysis import Analyzer
+    cells = {"cycle_a": ([4, 4], [3]), "cycle_b": ([3, 3], [4]), "output": ([3, 2], [5])}
+    raw_cells = {}
+    for name, (inputs, outputs) in cells.items():
+        raw_cells[name] = {"type": "$or", "parameters": {},
+                           "port_directions": {"A": "input", "B": "input", "Y": "output"},
+                           "connections": {"A": [inputs[0]], "B": [inputs[1]], "Y": outputs}}
+    raw = {"modules": {"top": {"ports": {"clk": {"direction": "input", "bits": [2]}},
+                                  "cells": raw_cells, "netnames": {}}}}
+    analyzer = Analyzer(Graph.from_json(raw, "top"), [Clock("a", "clk")], [], set())
+    assert analyzer._clock_root(5) == "clk"
+
+
 def test_reset_polarity_declaration():
     cells = dict([_cell("$driver$q", "$adff", {"CLK": [2], "D": ["0"], "Q": [3], "ARST": [4]},
                         {"CLK": "input", "D": "input", "Q": "output", "ARST": "input"}, "t.sv:5")])
