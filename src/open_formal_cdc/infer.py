@@ -243,31 +243,35 @@ def _one(row: dict, name: str) -> bool:
         return False
 
 
-def sample_trace(path: str | Path, signals: list[Signal], clock: str) -> list[dict[str, int]]:
+def sample_trace(path: str | Path, signals: list[Signal], clock: str,
+                 justified: set[tuple[str, int]] | None = None) -> list[dict[str, int]]:
     """I/O values after every active edge of one domain, including repeated values."""
     domain = [s for s in signals if s.clock == clock]
     edge = f"ofcdc_edge_{clock}"
     _, rows = read_vcd(path, ["ofcdc_init_done", edge] + [_wrapper_net(s) for s in domain])
     out = []
-    for _, row in rows:
+    for index, (_, row) in enumerate(rows):
         if not _one(row, "ofcdc_init_done") or not _one(row, edge):
             continue
-        values = {s.name: value for s in domain if (value := _bit(row, s)) is not None}
-        if values:
+        values = {s.name: value for s in domain if (value := _bit(row, s)) is not None
+                  and (justified is None or s.direction == "output" or (s.name, index) in justified)}
+        if values or justified is not None:
             out.append(values)
     return out
 
 
-def blocking_steps(path: str | Path, signals: list[Signal]) -> list[dict[str, int]]:
+def blocking_steps(path: str | Path, signals: list[Signal],
+                   justified: set[tuple[str, int]] | None = None) -> list[dict[str, int]]:
     """Full global-step input sequence from the first active step."""
     inputs = [s for s in signals if s.direction == "input"]
     _, rows = read_vcd(path, ["ofcdc_init_done"] + [_wrapper_net(s) for s in inputs])
     out = []
-    for _, row in rows:
+    for index, (_, row) in enumerate(rows):
         if not _one(row, "ofcdc_init_done"):
             continue
-        values = {s.name: value for s in inputs if (value := _bit(row, s)) is not None}
-        if values:
+        values = {s.name: value for s in inputs if (value := _bit(row, s)) is not None
+                  and (justified is None or (s.name, index) in justified)}
+        if values or justified is not None:
             out.append(values)
     return out
 

@@ -1,0 +1,25 @@
+# Author: Shchuchkin E. Yu. <shchuchkin-pkims@yandex.ru>
+# The [+] form matches the two-cycle request; the exact two-edge form does not.
+design:
+  top: trace_block
+  files: [trace_block.sv]
+clocks:
+  - {name: a, port: clk}
+resets:
+  - {port: rst_n, active: low, clock: a}
+checks:
+  - name: repeat
+    template: env_trace_block
+    mode: assert
+    steps: [{req: 1}, {req: 0}]
+    repeat: [true, false]
+    expect: cex
+  - name: exact
+    template: env_trace_block
+    mode: assert
+    steps: [{req: 1}, {req: 0}]
+    expect: proven
+options:
+  structural: false
+  time_models: [ticks, clk2ff]
+  timeout: 60

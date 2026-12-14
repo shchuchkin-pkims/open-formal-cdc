@@ -1,0 +1,56 @@
+# Author: Shchuchkin E. Yu. <shchuchkin-pkims@yandex.ru>
+# R0.1 restored: receiver 0 does not acknowledge while its request is low.
+design:
+  top: genbuf
+  files: [genbuf.sv]
+  sdc: constraints.sdc
+clocks:
+  - {name: a, port: clk}
+resets:
+  - {port: rst_n, active: low, clock: a}
+inputs:
+  - {port: src_req, clock: a}
+  - {port: src_data0, clock: a}
+  - {port: src_data1, clock: a}
+  - {port: dst_ack, clock: a}
+assumptions:
+  - name: receiver0_no_spurious_ack
+    kind: protocol
+    protocol: next
+    clock: a
+    antecedent:
+      - {signal: "dst_req[0]", positive: false}
+    consequent: {signal: "dst_ack[0]", positive: false}
+    verify: false
+  - name: receiver0_hold_ack
+    kind: protocol
+    protocol: and_next
+    clock: a
+    antecedent:
+      - {signal: "dst_req[0]", positive: true}
+      - {signal: "dst_ack[0]", positive: true}
+    consequent: {signal: "dst_ack[0]", positive: true}
+    verify: false
+  - name: receiver1_no_spurious_ack
+    kind: protocol
+    protocol: next
+    clock: a
+    antecedent:
+      - {signal: "dst_req[1]", positive: false}
+    consequent: {signal: "dst_ack[1]", positive: false}
+    verify: false
+  - name: receiver1_hold_ack
+    kind: protocol
+    protocol: and_next
+    clock: a
+    antecedent:
+      - {signal: "dst_req[1]", positive: true}
+      - {signal: "dst_ack[1]", positive: true}
+    consequent: {signal: "dst_ack[1]", positive: true}
+    verify: false
+checks:
+  - {name: receiver0_r04, template: req_fall, req: "dst_req[0]", ack: "dst_ack[0]", clock: a, expect: proven}
+options:
+  structural: false
+  time_models: [ticks, clk2ff]
+  timeout: 60

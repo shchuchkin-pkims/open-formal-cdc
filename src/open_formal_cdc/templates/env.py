@@ -50,22 +50,29 @@ def _trace_block(check: str, params: dict[str, Any], ctx: Context, mode: str) ->
         return literals[key]
 
     expressions = [" && ".join(literal(str(name), int(value)) for name, value in sorted(step.items()))
-                   for step in steps]
-    if any(not expression for expression in expressions):
-        raise TemplateError(f"assumption '{check}': empty step in trace block")
+                   or "1'b1" for step in steps]
     n = len(expressions)
+    repeat = params.get("repeat") or []
+    if repeat and len(repeat) != n:
+        raise TemplateError(f"assumption '{check}': repeat length must match steps")
     lines = [f"  wire block_{check}_{i} = {expression};" for i, expression in enumerate(expressions)]
-    lines += [f"  reg [{n - 1}:0] block_{check}_matched = 0;",
-              f"  reg block_{check}_started = 1'b0;",
+    first = (f"(!block_{check}_started || block_{check}_matched_0) && block_{check}_0"
+             if repeat and repeat[0] else f"!block_{check}_started && block_{check}_0")
+    lines += [f"  reg block_{check}_matched_{i} = 1'b0;" for i in range(n)]
+    lines += [f"  reg block_{check}_started = 1'b0;",
               f"  always @($global_clock) if (!{act}) begin",
-              f"    block_{check}_matched <= 0; block_{check}_started <= 1'b0; end else begin",
+              f"    block_{check}_started <= 1'b0;"]
+    lines += [f"    block_{check}_matched_{i} <= 1'b0;" for i in range(n)]
+    lines += ["  end else begin",
               f"    block_{check}_started <= 1'b1;",
-              f"    block_{check}_matched[0] <= !block_{check}_started && block_{check}_0;"]
-    lines += [f"    block_{check}_matched[{i}] <= block_{check}_matched[{i - 1}] && block_{check}_{i};"
-              for i in range(1, n)]
+              f"    block_{check}_matched_0 <= {first};"]
+    lines += [f"    block_{check}_matched_{i} <= "
+              + (f"(block_{check}_matched_{i} || block_{check}_matched_{i - 1})"
+                 if repeat and repeat[i] else f"block_{check}_matched_{i - 1}")
+              + f" && block_{check}_{i};" for i in range(1, n)]
     lines.append("  end")
-    forbidden = (f"block_{check}_matched[0] && block_{check}_0" if n == 1 else
-                 f"block_{check}_matched[{n - 2}] && block_{check}_{n - 1}")
+    forbidden = (f"block_{check}_matched_0 && block_{check}_0" if n == 1 else
+                 f"block_{check}_matched_{n - 2} && block_{check}_{n - 1}")
     keyword = "assert" if mode == "assert" else "assume"
     lines.append(f"  always @(*) if ({act}) p_env: {keyword} (!({forbidden}));")
     return Instance([], "\n".join(lines), ["p_env"] if mode == "assert" else [], [])

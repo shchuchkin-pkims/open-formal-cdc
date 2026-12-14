@@ -376,13 +376,17 @@ def test_trace_block_job(tmp_path):
                     "steps": [{"go": 0, "async_in": 1}, {"go": 1, "async_in": 1}]})
     w = (tmp_path / "job" / "wrapper_ticks.v").read_text()
     assert "wire block_b_0 = ofcdc_in_async_in && !ofcdc_in_go;" in w
-    assert "block_b_matched[0] <= !block_b_started && block_b_0;" in w
-    assert "block_b_matched[1] <= block_b_matched[0] && block_b_1;" in w
-    assert "assume (!(block_b_matched[0] && block_b_1));" in w
+    assert "block_b_matched_0 <= !block_b_started && block_b_0;" in w
+    assert "block_b_matched_1 <= block_b_matched_0 && block_b_1;" in w
+    assert "assume (!(block_b_matched_0 && block_b_1));" in w
     make(tmp_path, {"name": "single", "template": "env_trace_block", "mode": "assume",
                     "steps": [{"go": 1}]})
     w = (tmp_path / "job" / "wrapper_ticks.v").read_text()
-    assert "assume (!(block_single_matched[0] && block_single_0));" in w
+    assert "assume (!(block_single_matched_0 && block_single_0));" in w
+    make(tmp_path, {"name": "with_empty", "template": "env_trace_block", "mode": "assume",
+                    "steps": [{}, {"go": 1}]})
+    w = (tmp_path / "job" / "wrapper_ticks.v").read_text()
+    assert "wire block_with_empty_0 = 1'b1;" in w
 
 
 def test_vacuity_and_horizon_jobs(tmp_path):
@@ -394,3 +398,23 @@ def test_vacuity_and_horizon_jobs(tmp_path):
     make(tmp_path, {"name": "h", "template": "horizon", "depth": 8})
     w = (tmp_path / "job" / "wrapper_ticks.v").read_text()
     assert "c_horizon: cover (horizon_h == 7);" in w
+
+
+def test_trace_block_repeat_job(tmp_path):
+    make(tmp_path, {"name": "r", "template": "env_trace_block", "mode": "assume",
+                    "steps": [{"go": 0}, {"go": 0}, {"go": 1}],
+                    "repeat": [True, True, False]})
+    w = (tmp_path / "job" / "wrapper_ticks.v").read_text()
+    assert "block_r_matched_0 <= (!block_r_started || block_r_matched_0) && block_r_0;" in w
+    assert "block_r_matched_1 <= (block_r_matched_1 || block_r_matched_0) && block_r_1;" in w
+    assert "block_r_matched_2 <= block_r_matched_1 && block_r_2;" in w
+
+
+def test_req_fall_job(tmp_path):
+    job = make(tmp_path, {"name": "f", "template": "req_fall", "req": "q[0]",
+                          "ack": "async_in", "clock": "a"})
+    w = (tmp_path / "job" / "wrapper_ticks.v").read_text()
+    assert "ofcdc_req_fall chk_f (.clk(ofcdc_clk_a), .act(ofcdc_act_a), " in w
+    assert ".req(ofcdc_out_q[0]), .ack_s(ofcdc_in_async_in));" in w
+    assert job.instance.asserts == ["chk_f.p_fall"]
+    assert job.instance.covers == ["chk_f.c_ack", "chk_f.c_req"]

@@ -24,10 +24,13 @@ def test_infer_two_round_handshake():
     root = ROOT / "examples" / "infer_handshake"
     first = infer(load_config(root / "ofcdc.yaml"), root / "build" / "regression_first",
                   make_executor(EXECUTOR), parallel=8, only=["request_protocol"], max_limit=4,
-                  log=lambda _: None)
+                  common_threshold=0.5, log=lambda _: None)
     candidates = {c["expression"]: c for c in first[0]["candidates"]}
     assert candidates[HIGH]["status"] == "candidate" and candidates[HIGH]["quality"] > 0
     assert len(first[0]["traces"]) >= 2
+    assert first[0]["justified"]
+    assert all(entry["inputs"] for entry in first[0]["justified"].values())
+    assert any(len(entry["inputs"]) <= 4 for entry in first[0]["justified"].values())
     assert first[0]["implications"]
     exported = yaml.safe_load((root / "build" / "regression_first" / "assumptions.yaml").read_text())
     assert HIGH in [a["expression"] for a in exported["assumptions"]]

@@ -188,6 +188,9 @@ def test_domain_trace_sampling_and_blocking(tmp_path):
     assert blocking_steps(trace, all_signals) == [
         {"go": 0, "async_in": 0}, {"go": 0, "async_in": 1}, {"go": 1, "async_in": 1},
         {"go": 1, "async_in": 1}]
+    assert sample_trace(trace, signals, "a", {("go", 3)}) == [{}, {"go": 1}]
+    assert blocking_steps(trace, all_signals, {("async_in", 2)}) == [
+        {}, {"async_in": 1}, {}, {}]
 
 
 def test_formal_filters_propagate_triviality_downward():

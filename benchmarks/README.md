@@ -178,6 +178,10 @@ export PATH="/path/to/oss-cad-suite/bin:$PATH"
 .venv/bin/python benchmarks/run.py --tools jasper
 
 # Generate normalized JSON and Markdown summaries
+.venv/bin/open-formal-cdc compare benchmarks/suite.json \
+  --out build/comparison.json --html build/comparison.html
+
+# Legacy normalized summary (uses the same comparison module)
 .venv/bin/python benchmarks/score.py
 ```
 

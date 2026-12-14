@@ -6,11 +6,14 @@
 from __future__ import annotations
 
 import argparse
-import fnmatch
 import json
 import re
 from collections import defaultdict
 from pathlib import Path
+
+from open_formal_cdc.compare import (jasper_evidence as _jasper_evidence,
+                                     ofcdc_evidence as _ofcdc_evidence,
+                                     score_fault as _score_fault)
 
 ROOT = Path(__file__).resolve().parents[1]
 BENCH = ROOT / "benchmarks"
@@ -28,13 +31,7 @@ def latest_raw(result: dict) -> dict:
 
 
 def ofcdc_evidence(case: dict, fault: dict, raw: dict) -> list[str]:
-    spec = fault["ofcdc"]
-    names = spec["name"] if isinstance(spec["name"], list) else [spec["name"]]
-    evidence = []
-    for row in raw.get("results", []):
-        if row.get("check") in names and row.get("status") == spec["status"]:
-            evidence.append(f"{row['check']}:{row['status']}")
-    return evidence
+    return _ofcdc_evidence(fault["ofcdc"], raw)
 
 
 def ofcdc_m4_ablation(raw: dict) -> dict | None:
@@ -67,27 +64,11 @@ def commercial_glitch_evidence(tool: str, raw: dict) -> list[str]:
 
 
 def jasper_evidence(rule: dict, raw: dict) -> list[str]:
-    evidence = []
-    for prop in raw.get("properties", []):
-        if fnmatch.fnmatchcase(prop["name"], rule.get("property", "*")) and prop["status"] in rule.get("status", []):
-            evidence.append(f"{prop['name']}:{prop['status']}")
-    for violation in raw.get("violations", []):
-        check = violation.get("Check", "")
-        if fnmatch.fnmatchcase(check, rule.get("violation", "")) and check:
-            evidence.append(f"violation:{check}")
-    return evidence
+    return _jasper_evidence(rule, raw)
 
 
 def score_fault(case: dict, fault: dict, tool: str, result: dict) -> dict:
-    raw = latest_raw(result)
-    if tool == "ofcdc":
-        evidence = ofcdc_evidence(case, fault, raw)
-    else:
-        rule = fault.get(tool)
-        if rule is None:
-            return {"detected": None, "evidence": [], "reason": "not mapped"}
-        evidence = jasper_evidence(rule, raw)
-    return {"detected": bool(evidence), "evidence": evidence, "reason": ""}
+    return _score_fault(case, fault, tool, result)
 
 
 def seconds_text(value) -> str:

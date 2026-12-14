@@ -117,6 +117,8 @@ def model_dict(cfg: Config, variant: str, outcomes: list, verdicts: list[Verdict
         "clocks": [asdict(c) for c in cfg.clocks],
         "resets": [asdict(r) for r in cfg.resets],
         "inputs": [asdict(i) for i in cfg.inputs],
+        "clock_domains": dict(cfg.clock_domains),
+        "outputs": dict(cfg.outputs),
         "assumptions": [{"name": a.name, "kind": a.kind, "params": a.params,
                          "applies_to": a.applies_to, "state": states.get(a.name)}
                         for a in (cfg.assumptions if assumptions is None else assumptions)],

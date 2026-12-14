@@ -63,7 +63,46 @@ def main(argv: list[str] | None = None) -> int:
     t = sub.add_parser("trace", help="table of signal values per step from a VCD trace")
     t.add_argument("vcd", type=Path)
     t.add_argument("signals", nargs="*", help="signal names (full or last component); all if omitted")
+    rep = sub.add_parser("report", help="write standalone HTML and SARIF from an existing results.json")
+    rep.add_argument("results", type=Path)
+    rep.add_argument("--html", type=Path, help="HTML output path")
+    rep.add_argument("--sarif", type=Path, help="SARIF 2.1.0 output path")
+    rep.add_argument("--from", dest="external", choices=("auto", "rtl-buddy", "icarium", "clockguard", "opencdc"),
+                     help="import an external CDC report instead of Open Formal CDC results.json")
+    rep.add_argument("--accellera", type=Path, help="export proof-backed Accellera Tcl attributes")
+    rep.add_argument("--variant", help="variant for Accellera export (required when there are several)")
+    cmp = sub.add_parser("compare", help="compare normalized OFCDC and Jasper results by fault ID")
+    cmp.add_argument("suite", type=Path, help="fault-ledger YAML/JSON suite")
+    cmp.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2],
+                     help="repository root containing benchmarks/results")
+    cmp.add_argument("--out", type=Path, required=True, help="comparison JSON output")
+    cmp.add_argument("--html", type=Path, help="standalone comparison HTML")
     args = ap.parse_args(argv)
+    if args.cmd == "compare":
+        from .compare import TOOL_NAMES, write_comparison
+        try:
+            summary, paths = write_comparison(args.root, args.suite, args.out, args.html)
+        except (OSError, ValueError, KeyError) as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
+        for tool, values in summary["totals"].items():
+            print(f"{TOOL_NAMES[tool]}: {values['detected']}/{values['known']}, unscored={values['unscored']}")
+        for path in paths:
+            print(f"Comparison: {path}")
+        return 0
+    if args.cmd == "report":
+        if not args.html and not args.sarif and not args.accellera:
+            ap.error("report requires --html, --sarif and/or --accellera")
+        from .reporting import write_reports
+        try:
+            paths = write_reports(args.results, args.html, args.sarif, args.external,
+                                  args.accellera, args.variant)
+        except (OSError, ValueError) as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
+        for path in paths:
+            print(f"Report: {path}")
+        return 0
     if args.cmd == "trace":
         from .vcdtab import table
         print(table(args.vcd, args.signals or None))

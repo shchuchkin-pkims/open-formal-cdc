@@ -23,8 +23,11 @@ from .frontend import copy_sources
 from .infer import (Candidate, FormalAnswer, blocking_steps, design_signals, formal_filters,
                     mine, sample_trace)
 from .jobs import Job, build_job, twin_check, vid
+from .justify import justify_check
 from .netlist import Netlist
 from .results import parse_task
+from .structural import Graph
+from .stutter import StutterSet, configuration_steps
 
 
 def _outcome(result, name):
@@ -40,11 +43,11 @@ def _vacuity_spec(check: Check) -> list[dict[str, str]]:
         names = [p.get("data"), p.get("enable")]
     elif check.template == "gray":
         names = [p.get("signal")]
-    elif check.template == "hs_req":
+    elif check.template in ("hs_req", "req_fall"):
         names = [p.get("req"), p.get("ack")]
     else:
         raise FlowError(f"infer: template '{check.template}' has no vacuity description; "
-                        "supported templates: en_stable, gray, hs_req")
+                        "supported templates: en_stable, gray, hs_req, req_fall")
     if not p.get("clock") or not all(names):
         raise FlowError(f"infer: check '{check.name}' lacks its clock or assertion signals")
     return [{"signal": str(n), "clock": str(p["clock"])} for n in names]
@@ -287,6 +290,8 @@ def infer(cfg: Config, out: Path, executor: Executor, parallel: int = 8,
         clock = str(check.params.get("clock", ""))
         _vacuity_spec(check)
         nl = Netlist.load(base_dir / variant.name / "frontend" / "netlist.json", cfg.design.top)
+        graph = Graph.from_json(json.loads((base_dir / variant.name / "frontend" / "netlist.json").read_text()),
+                                cfg.design.top)
         signals = [s for s in design_signals(case_cfg, nl) if s.clock == clock]
         if not any(s.direction == "input" for s in signals):
             raise FlowError(f"infer: no top-level inputs in clock domain '{clock}'")
@@ -298,14 +303,14 @@ def infer(cfg: Config, out: Path, executor: Executor, parallel: int = 8,
         case_cfg.crossings = []
         case_cfg.assumptions = list(assumptions[variant.name])
         base_assumptions = list(case_cfg.assumptions)
-        blocks = []
-        seen = set()
+        blocks = StutterSet()
         trace_paths = []
+        trace_justification = {}
         baseline_depth = {}
         stop_reason = "no more counterexamples"
         for iteration in range(max_limit):
             current = copy.copy(case_cfg)
-            current.assumptions = base_assumptions + blocks
+            current.assumptions = base_assumptions + blocks.assumptions()
             result = run(current, out / variant.name / f"counterexamples_{iteration}", executor,
                          parallel, [name], log, reuse_from=base_dir)
             cex = [m for m in _outcome(result, name).models if m.status == "cex" and m.trace]
@@ -313,14 +318,19 @@ def infer(cfg: Config, out: Path, executor: Executor, parallel: int = 8,
             for model in cex:
                 if model.step is not None:
                     baseline_depth.setdefault(model.model, model.step)
-                steps = blocking_steps(model.trace, block_signals)
-                signature = json.dumps(steps, sort_keys=True)
-                if not steps or signature in seen:
+                try:
+                    justified = justify_check(graph, case_cfg, check, model.trace)
+                except ValueError as e:
+                    log(f"[infer] {variant.name}/{name}: {e} in {model.model}")
                     continue
-                seen.add(signature)
+                steps = blocking_steps(model.trace, block_signals, justified.inputs)
+                if not steps or not any(steps):
+                    continue
+                full = configuration_steps(model.trace, block_signals)
+                if not blocks.add(model.trace, full, steps):
+                    continue
                 trace_paths.append(model.trace)
-                blocks.append(Assumption(f"inferred_block_{len(blocks)}", "trace_block",
-                                         {"steps": steps, "verify": False}))
+                trace_justification[model.trace] = justified
                 added = True
                 if len(trace_paths) >= max_limit:
                     break
@@ -330,7 +340,8 @@ def infer(cfg: Config, out: Path, executor: Executor, parallel: int = 8,
             if len(trace_paths) >= max_limit:
                 stop_reason = "counterexample limit reached"
                 break
-        rows = [sample_trace(path, signals, clock) for path in trace_paths]
+        rows = [sample_trace(path, signals, clock, trace_justification[path].signals)
+                for path in trace_paths]
         rows = [row for row in rows if row]
         mined = mine(rows, signals, common_threshold) if rows else mine([], signals)
         engine = _VariantInference(case_cfg, case_cfg.variants[0], check, base_assumptions,
@@ -339,6 +350,12 @@ def infer(cfg: Config, out: Path, executor: Executor, parallel: int = 8,
         evaluated = formal_filters(mined, engine.evaluate, engine.evaluate_many) if mined.candidates else []
         report = {"variant": variant.name, "check": name, "clock": clock, "traces": trace_paths,
                   "stop_reason": stop_reason, "mined": mined.mined,
+                  "justified": {path: {"step": trace_justification[path].step,
+                                       "history_step": trace_justification[path].history_step,
+                                       "inputs": sorted(trace_justification[path].inputs),
+                                       "outputs": sorted(trace_justification[path].outputs)}
+                                for path in trace_paths},
+                  "stuttering": blocks.report(),
                   "syntactic_rejected": {k: len(v) for k, v in mined.rejected.items()},
                   "implications": {str(k): [str(x) for x in v] for k, v in mined.implications.items()},
                   "candidates": [_candidate_dict(r) for r in evaluated]}
