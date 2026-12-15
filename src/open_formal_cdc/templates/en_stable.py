@@ -19,6 +19,15 @@ def build(check: str, params: dict[str, Any], ctx: Context) -> Instance:
         raise TemplateError(f"check '{check}': enable must be 1 bit wide, not {ew}")
     if str(params.get("enable_active", "high")) == "low":
         en = f"~{en}"
+    for term in params.get("enable_terms", []):
+        if not isinstance(term, dict) or term.get("active") not in ("high", "low"):
+            raise TemplateError(f"check '{check}': expected a capture term with high or low polarity")
+        signal, term_width = ctx.signal(str(need(term, "signal", check)))
+        if term_width != 1:
+            raise TemplateError(f"check '{check}': capture term must be 1 bit wide")
+        if term["active"] == "low":
+            signal = f"~{signal}"
+        en = f"({en} && {signal})"
     if "word_select" in params or "word_index" in params:
         select, sw = ctx.signal(str(need(params, "word_select", check)))
         index = int(need(params, "word_index", check))

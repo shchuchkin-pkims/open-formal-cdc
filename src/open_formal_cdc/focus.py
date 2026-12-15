@@ -70,6 +70,8 @@ def en_stable_cuts(g: Graph, params: dict) -> list[str]:
     """Keep the measured data and direct property supports; cut the remaining enable cone."""
     data_bits = _bits(g, str(params["data"]))
     enable_bits = _bits(g, str(params["enable"]))
+    for term in params.get("enable_terms", []):
+        enable_bits.extend(_bits(g, term["signal"]))
     keep = _cone_flops(g, data_bits) | _direct_flops(g, data_bits + enable_bits)
     candidates = _cone_flops(g, enable_bits) - keep
     return _names(g, candidates)
@@ -91,6 +93,8 @@ def data_source_cuts(g: Graph, params: dict) -> list[str]:
     """Keep the measured data and capture support, cut auxiliary source state."""
     data_bits = _bits(g, str(params["data"]))
     enable_bits = _bits(g, str(params["enable"]))
+    for term in params.get("enable_terms", []):
+        enable_bits.extend(_bits(g, term["signal"]))
     keep = _direct_flops(g, data_bits + enable_bits)
     next_bits = []
     for bit in data_bits:

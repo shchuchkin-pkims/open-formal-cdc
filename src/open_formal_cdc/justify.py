@@ -274,6 +274,10 @@ class Justifier:
                 enabled_value = self._checker_values(check, "en", now, 1)
                 enabled = (enabled_value == [1] if enabled_value is not None else
                            self.trace.values(enable, now) == [0 if active == "low" else 1])
+                terms = check.params.get("enable_terms", [])
+                if enabled_value is None:
+                    enabled = enabled and all(self.trace.values(t["signal"], now) ==
+                                              [int(t["active"] == "high")] for t in terms)
                 bits = self.trace.bits(data)
                 current = self._checker_values(check, "data", now, len(bits))
                 previous = self._checker_values(check, "d_last", now, len(bits))
@@ -282,6 +286,8 @@ class Justifier:
                 if enabled and changed:
                     seeds = [(bit, at) for bit in changed for at in (now, history)]
                     seeds += [(bit, now) for bit in self.trace.bits(enable)]
+                    for term in terms:
+                        seeds += [(bit, now) for bit in self.trace.bits(term["signal"])]
             elif check.template == "hs_req":
                 req, ack = str(check.params["req"]), str(check.params["ack"])
                 bits = self.trace.bits(req)

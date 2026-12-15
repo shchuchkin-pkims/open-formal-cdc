@@ -243,3 +243,24 @@ def test_output_convergence_distinguishes_packing_and_logic(combine):
     paths, checks, _ = to_config(st, {"a", "b"})
     assert all("conv_out" in x.checks for x in paths)
     assert any(c.name == "conv_out" and c.params["role"] == "convergence" for c in checks)
+
+
+def test_packed_ack_uses_last_bit():
+    design = json.loads((DATA / "handshake_mux.json").read_text())
+    module = design["modules"]["handshake_mux"]
+    cells = module["cells"]
+    first = cells.pop("$driver$u_ack_sync.s1")
+    last = cells.pop("$driver$u_ack_sync.q")
+    for pin in ("Q", "D", "AD"):
+        first["connections"][pin] += last["connections"][pin]
+    first["parameters"]["WIDTH"] = format(2, "032b")
+    cells["$driver$packed"] = first
+    bits = first["connections"]["Q"]
+    nets = module["netnames"]
+    for name in list(nets):
+        if nets[name]["bits"] in ([bits[0]], [bits[1]]):
+            del nets[name]
+    nets["packed"] = {"bits": bits, "hide_name": 0}
+    graph = Graph.from_json(design, "handshake_mux")
+    model = analyze(graph, CLOCKS, [Input("go", "a"), Input("din", "a")], RESETS)
+    assert model.handshakes[0]["ack"] == "packed[1]"

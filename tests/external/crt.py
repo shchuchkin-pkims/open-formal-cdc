@@ -265,7 +265,7 @@ def _case_export(c: dict, build: dict, expected_all: list, expected_supported: l
             "observed": [{"rule": rule, "line": line, "name": name} for rule, line, name in observed],
             "exact": exact, "exact_lines": exact_lines,
             "structure_crossings": [] if structure is None else
-                [{"name": x.name, "scheme": x.scheme, "logic": x.logic, "bits": x.bits}
+                [{"name": x.name, "scheme": x.scheme, "logic": x.logic, "bits": x.bits, "src_line": x.src_line}
                  for x in structure.crossings],
             "warnings": [] if structure is None else structure.warnings,
             "formal": formal}

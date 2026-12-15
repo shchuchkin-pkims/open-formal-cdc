@@ -61,8 +61,10 @@ class StructCrossing:
     bits: list[tuple[int, int]] = field(default_factory=list)   # (source bit, destination bit)
     scheme: str = "none"
     stages: list[str] = field(default_factory=list)
+    packed_output: str | None = None
     enable: str | None = None
     enable_active: str = "high"
+    enable_terms: list[dict[str, str]] = field(default_factory=list)
     logic: str = "direct"                # direct | inverter | combo
     src_kind: str = "ff"
     src_width: int = 1                   # width of the source register, not only used bits
@@ -466,6 +468,64 @@ class Analyzer:
             d = bb if self._crosses(bb) else a
         return None, "high", c.conns["D"][i]
 
+    def _predicate_key(self, bit: Bit) -> tuple:
+        """Only identical one-bit comparison functions may share a guard."""
+        cell = self.g.drv_cell(bit)
+        if cell and cell.type in ("$logic_not", "$eq", "$ne") and cell.conns["Y"] == [bit]:
+            return (cell.type, tuple(cell.conns["A"]), tuple(cell.conns.get("B", [])),
+                    tuple(sorted(cell.params.items())))
+        return ("bit", bit)
+
+    def _capture_terms(self, cell: Cell, index: int, domain: str) -> tuple | None:
+        """Follow a chain of load-or-hold muxes. None denotes an ambiguous guard."""
+        first, polarity, _ = self._enable(cell, index)
+        if not isinstance(first, int):
+            return None
+        q = cell.conns["Q"][index]
+        data = cell.conns["D"][index]
+        terms = [(first, polarity)]
+        # A synchronous reset may precede the first feedback multiplexer.
+        found = "EN" in cell.conns
+        known = {self._predicate_key(first): polarity} if found else {}
+        seen = set()
+        while True:
+            mux = self.g.drv_cell(data)
+            if not mux or mux.type != "$mux":
+                return tuple(terms) if found and data != q and isinstance(data, int) else None
+            if data in seen:
+                return None
+            seen.add(data)
+            pos = self.g.driver[data].index
+            a, b = mux.conns["A"][pos], mux.conns["B"][pos]
+            select = mux.conns["S"][0]
+            if not isinstance(select, int):
+                return None
+            key = self._predicate_key(select)
+            if key in known:
+                # Ignore only a redundant comparison with no other source on the dead arm.
+                data, dead = (b, a) if known[key] == "high" else (a, b)
+                if isinstance(dead, int) and dead != q:
+                    return None
+                continue
+            driver = self.g.driver.get(select)
+            reset = driver and driver.kind == "port" and driver.name in self.reset_ports
+            if (a == q) != (b == q):
+                active = "high" if a == q else "low"
+            elif reset and (a in ("0", "1")) != (b in ("0", "1")):
+                active = "high" if a in ("0", "1") else "low"
+            else:
+                return None
+            if not found and select == first and active == polarity:
+                found = True
+            else:
+                if not reset:
+                    leaves = self.cone(select)
+                    if not leaves or any(src.domain != domain for src, _, _ in leaves):
+                        return None
+                terms.append((select, active))
+            known[key] = active
+            data = b if active == "high" else a
+
     def _crosses(self, b: Bit) -> bool:
         return bool(self.cone(b))
 
@@ -709,7 +769,8 @@ class Analyzer:
                     continue
                 data = [x.name for x in crossings if x.scheme == "mux_enable" and x.src_domain == rq.src_domain
                         and x.dst_domain == rq.dst_domain]
-                out.append({"req": rq.src, "ack": ak.stages[-1], "req_crossing": rq.name,
+                out.append({"req": rq.src, "ack": ak.packed_output or ak.stages[-1],
+                            "req_crossing": rq.name,
                             "ack_crossing": ak.name, "data": data, "src_clock": rq.src_clock,
                             "req_inputs": self._depends_on_inputs(rq.src),
                             "ack_inputs": self._depends_on_inputs(ak.src)})
@@ -1344,11 +1405,19 @@ class Analyzer:
         if len(g["en"]) == 1 and not g["en_cross"]:
             (en_bit, pol), = g["en"]
             x.scheme = "mux_enable" if x.scheme == "none" else x.scheme
+            guards = {self._capture_terms(c, i, dst_dom) for i in {di for _, di in x.bits}}
+            if len(guards) != 1 or None in guards:
+                x.notes.append("ambiguous or nonuniform capture condition: no word-wide en_stable")
+                x.dst_valid = None
+                return x
+            terms, = guards
+            x.enable_terms = [{"signal": self.g.bit_name(bit), "active": active}
+                              for bit, active in terms[1:]]
             x.enable = self.g.bit_name(en_bit)
             x.enable_active = pol
             if src.kind == "ff" and src_cell and logic == "combo":
                 self._selected_word(x, src_cell, c, en_bit, pol)
-            syncs = [s.signal for s, _, _ in self.cone(en_bit)
+            syncs = [s.signal for term, _ in terms for s, _, _ in self.cone(term)
                      if s.kind == "cell" or (s.kind == "ff" and self._is_sync_output(s.cell))]
             if syncs:
                 x.notes.append("enable derived from synchronizer output " + ", ".join(sorted(set(syncs))))
@@ -1366,6 +1435,11 @@ class Analyzer:
             chains.append(stages)
         if chains and all(len(s) >= 2 for s in chains):
             x.stages = [self.g.ff_signal(s[0]) for s in chains[0]]
+            # Keep whole-register names for dependency traversal but connect
+            # the exact last stage to a single-bit protocol monitor.
+            last, index = chains[0][-1]
+            if len(chains) == 1 and len(last.conns["Q"]) > 1:
+                x.packed_output = self.g.net_signal([last.conns["Q"][index]])
             x.stage_cell = c.name
             x.d_net = self.g.ff_d_signal(c)
             x.d_width = len(c.conns.get("D", []))
@@ -1672,6 +1746,8 @@ def to_config(s: Structure, clock_names: set[str], pulse_checks: bool = False,
             n = f"en_{sanitize(x.src)}__{sanitize(x.dst)}"
             capture = {"data": x.src, "enable": x.enable, "clock": x.dst_clock,
                        "enable_active": x.enable_active}
+            if x.enable_terms:
+                capture["enable_terms"] = x.enable_terms
             if x.word_select is not None:
                 capture.update(word_select=x.word_select, word_index=x.word_index)
             names.append(proposals.setdefault(n, Check(n, "en_stable", capture)).name)
@@ -1758,8 +1834,10 @@ def to_config(s: Structure, clock_names: set[str], pulse_checks: bool = False,
                                                          "clock": h["src_clock"]})).name)
         src_clk = x.src_clock if x.src_clock in clock_names else None
         dst_clk = x.dst_clock if x.dst_clock in clock_names else None
+        warning = ("ambiguous or nonuniform capture condition"
+                   if x.scheme == "mux_enable" and not x.enable else None)
         crossings.append(Crossing(x.name, Endpoint(x.src, src_clk), Endpoint(x.dst, dst_clk), x.scheme,
-                                  names, anames))
+                                  names, anames, structural_warning=warning))
     if rdc_checks:
         for r in s.reset_signals:
             if r.dst_clock not in clock_names:

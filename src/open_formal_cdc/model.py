@@ -142,7 +142,7 @@ def model_dict(cfg: Config, variant: str, outcomes: list, verdicts: list[Verdict
         "crossings": [{"name": x.name, "from": asdict(x.src), "to": asdict(x.dst),
                        "scheme": x.scheme, "checks": x.checks, "assumptions": x.assumptions,
                        "structure": {k: v for k, v in asdict(sx[x.name]).items()
-                                     if k in ("stages", "enable", "enable_active", "logic", "bits", "notes")}
+                                     if k in ("stages", "enable", "enable_active", "enable_terms", "logic", "bits", "notes")}
                        if x.name in sx else None,
                        **{k: v for k, v in asdict(vd).items() if k in ("verdict", "reasons", "relies_on", "static_twins")}}
                       for x in crossings for vd in verdicts if vd.crossing == x.name],
