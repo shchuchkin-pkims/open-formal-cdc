@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 
 from ..config import Assumption, Check, Clock, Crossing, Endpoint, Input
 from .cells import KNOWN_CELLS, CellSpec
+from .fifo import Fifo, recognize_fifos
 from .graph import ASYNC_RESET_PORTS, INV_TYPES, PASS_TYPES, SYNC_RESET_PORTS, Bit, Cell, Graph
 
 LATCH_TYPES = {"$dlatch", "$adlatch", "$dlatchsr", "$_DLATCH_P_", "$_DLATCH_N_"}
@@ -83,6 +84,8 @@ class StructCrossing:
     dst_reset_active: str = "low"
     dst_valid: str | None = None
     dst_valid_active: str = "high"
+    word_select: str | None = None
+    word_index: int | None = None
 
 
 @dataclass
@@ -219,6 +222,9 @@ class Structure:
     reset_domain_misses: list[ResetDomainMiss] = field(default_factory=list)  # raw reset in unsynchronized domains
     reset_dual_uses: list[ResetDualUse] = field(default_factory=list)  # one net with async and sync reset consumers
     m5_targets: list[M5Target] = field(default_factory=list)  # capture pairs, including fanout receivers
+    generated: list[str] = field(default_factory=list)  # source signals of recognized divided clocks
+    fifos: list[Fifo] = field(default_factory=list)  # fully matched Gray-pointer FWFT interfaces
+    fifo_rejections: list[str] = field(default_factory=list)  # incomplete or ambiguous memory candidates
 
 
 def sanitize(name: str) -> str:
@@ -668,12 +674,14 @@ class Analyzer:
                                 if alias not in outputs:
                                     outputs.append(alias)
         reset_chains = self._reset_chains()
+        fifos, fifo_rejections = recognize_fifos(self, crossings)
         return Structure(domains, crossings, conv, self.warnings, counts, self._divergence(crossings),
                          self._handshakes(crossings), mem_domains, mem_read_outputs, reset_crossings,
                          self._reset_signals() + self._sync_reset_signals(),
                          self._clock_muxes(), self._reset_polarities(), self._reset_logic(), self._reset_stuck(),
                          reset_chains, self._reset_domain_misses(reset_chains), self._reset_dual_uses(),
-                         self._m5_targets(crossings))
+                         self._m5_targets(crossings), generated=sorted(self.generated),
+                         fifos=fifos, fifo_rejections=fifo_rejections)
 
     def _handshakes(self, crossings: list[StructCrossing]) -> list[dict]:
         """Request/acknowledge pairs: a single-bit synchronized crossing s->d (request) and
@@ -1244,6 +1252,35 @@ class Analyzer:
                                 "cdc_static" in self.g.marks(select)))
         return sorted(out, key=lambda x: x.name)
 
+    def _selected_word(self, x: StructCrossing, src: Cell, dst: Cell, enable: Bit, polarity: str) -> None:
+        """Qualify capture only for a complete, unique word on a directly connected $bmux."""
+        word = src.conns["Q"]
+        if not word or len(word) != len(dst.conns["Q"]):
+            return
+        loads = [self._enable(dst, i) for i in range(len(word))]
+        if any((bit, pol) != (enable, polarity) for bit, pol, _ in loads):
+            return
+        data = [bit for _, _, bit in loads]
+        mux = self.g.drv_cell(data[0])
+        if not mux or mux.type != "$bmux" or mux.conns["Y"] != data:
+            return
+        inputs, select = mux.conns["A"], mux.conns["S"]
+        if not select or len(inputs) != len(word) * (1 << len(select)):
+            return
+        # A duplicate or partial occurrence would require a different guard.
+        locations = [i for i in range(0, len(inputs), len(word)) if inputs[i:i + len(word)] == word]
+        word_bits = set(word)
+        if len(locations) != 1 or sum(b in word_bits for b in inputs) != len(word):
+            return
+        for b in select:
+            leaves = self.cone(b)
+            if not leaves or any(s.kind != "ff" or s.domain != x.dst_domain for s, _, _ in leaves):
+                return
+        signal = self.g.net_signal(select)
+        if signal:
+            x.word_select = signal
+            x.word_index = locations[0] // len(word)
+
     def _classify(self, g: dict) -> StructCrossing:
         src: Source = g["src"]
         c: Cell = g["cell"]
@@ -1309,6 +1346,8 @@ class Analyzer:
             x.scheme = "mux_enable" if x.scheme == "none" else x.scheme
             x.enable = self.g.bit_name(en_bit)
             x.enable_active = pol
+            if src.kind == "ff" and src_cell and logic == "combo":
+                self._selected_word(x, src_cell, c, en_bit, pol)
             syncs = [s.signal for s, _, _ in self.cone(en_bit)
                      if s.kind == "cell" or (s.kind == "ff" and self._is_sync_output(s.cell))]
             if syncs:
@@ -1493,15 +1532,21 @@ class Analyzer:
         for port, (d, bits) in self.g.ports.items():
             if d != "output":
                 continue
-            seen: dict[str, set] = {}
-            for b in bits:
+            # Keep the conservative vector-level obligation. Record whether the
+            # observed cones actually meet at any one output bit.
+            seen: dict[str, dict[int, set[str]]] = {}
+            for index, b in enumerate(bits):
                 for src, _, _ in self.cone(b):
                     if src.kind == "ff" and src.signal in last:
                         sd, xn = last[src.signal]
-                        seen.setdefault(sd, set()).add(xn)
-            for sd, xs in seen.items():
+                        seen.setdefault(sd, {}).setdefault(index, set()).add(xn)
+            for sd, per_bit in seen.items():
+                xs = set().union(*per_bit.values())
                 if len(xs) >= 2:
+                    joint = sorted(i for i, names in per_bit.items() if len(names) >= 2)
                     groups.append({"at": port, "domain": None, "src_domain": sd, "direct": True,
+                                   "output_relation": "shared_bit" if joint else "packed_only",
+                                   "shared_bit_offsets": joint,
                                    "crossings": sorted(xs), "sources": sorted({n.split("->")[0] for n in xs})})
         return groups
 
@@ -1512,11 +1557,30 @@ def analyze(g: Graph, clocks: list[Clock], inputs: list[Input], reset_ports: set
     return Analyzer(g, clocks, inputs, reset_ports, clock_domain, outputs, cells).run()
 
 
+def _scalar_bus_members(crossings: list[StructCrossing]) -> set[str]:
+    """Complete banks of separate packed synchronizers driven by one source register."""
+    banks: dict[tuple, list[StructCrossing]] = {}
+    for x in crossings:
+        if (x.scheme == "user_cell" and x.src_kind == "ff" and x.src_width > 1
+                and x.src_clock and x.dst_clock and x.logic == "direct"
+                and x.stage_cell and x.stage_cell == x.second_stage_cell and x.d_width == 1
+                and len(x.bits) == 1 and x.bits[0][1] == 0):
+            key = (x.src, x.src_width, x.src_clock, x.dst_clock, x.dst_reset, x.dst_reset_active)
+            banks.setdefault(key, []).append(x)
+    members = set()
+    for (_, width, *_), bank in banks.items():
+        if (len(bank) == width and len({x.stage_cell for x in bank}) == width
+                and {x.bits[0][0] for x in bank} == set(range(width))):
+            members.update(x.name for x in bank)
+    return members
+
+
 def to_config(s: Structure, clock_names: set[str], pulse_checks: bool = False,
               pulse_min_edges: int = 2, meta_checks: bool = False, hazard_checks: bool = False,
               hazard_domain_inputs: bool = False, hazard_async: bool = False,
               rdc_checks: bool = False, clock_mux_checks: bool = False,
-              m5_checks: bool = False, m5_group: bool = False) -> tuple[list[Crossing], list[Check], list[Assumption]]:
+              m5_checks: bool = False, m5_group: bool = False,
+              events: list[dict] | None = None, fifo_checks: bool = True) -> tuple[list[Crossing], list[Check], list[Assumption]]:
     """Crossings, the checks proposed for them and the assumptions they rely on
     (structure proposes, formal decides)."""
     crossings: list[Crossing] = []
@@ -1526,9 +1590,16 @@ def to_config(s: Structure, clock_names: set[str], pulse_checks: bool = False,
 
     class _Checks(dict):
         def setdefault(self, name, chk):
+            requested = name
             key = chk.template + json.dumps(chk.params, sort_keys=True)
             if key in by_content:
-                return checks[by_content[key]]
+                selected = checks[by_content[key]]
+                if events is not None:
+                    events.append({"requested_name": requested, "name": selected.name,
+                                   "template": chk.template, "params": dict(chk.params),
+                                   "deduplicated": True, "name_collision": False, "renamed": False})
+                return selected
+            collision = name in checks
             base, k = name, 2
             while name in checks:               # same name, different content
                 name = f"{base}_{k}"
@@ -1536,9 +1607,15 @@ def to_config(s: Structure, clock_names: set[str], pulse_checks: bool = False,
             chk.name = name
             by_content[key] = name
             checks[name] = chk
+            if events is not None:
+                events.append({"requested_name": requested, "name": name,
+                               "template": chk.template, "params": dict(chk.params),
+                               "deduplicated": False, "name_collision": collision,
+                               "renamed": name != requested})
             return chk
 
     proposals = _Checks()
+    scalar_buses = _scalar_bus_members(s.crossings)
     candidates = list(s.crossings) + (list(s.reset_crossings) if rdc_checks else [])
     for x in candidates:
         names: list[str] = []
@@ -1547,10 +1624,8 @@ def to_config(s: Structure, clock_names: set[str], pulse_checks: bool = False,
             n = f"static_{sanitize(x.src)}"
             assumptions.setdefault(n, Assumption(n, "static", {"signal": x.src}))
             anames.append(n)
-        if x.scheme == "gray_bus" and x.src_kind == "ff" and x.src_clock in clock_names:
-            n = f"gray_{sanitize(x.src)}"
-            names.append(proposals.setdefault(n, Check(n, "gray", {"signal": x.src, "clock": x.src_clock})).name)
-        if x.scheme == "ndff_bus" and x.src_kind == "ff" and x.src_clock in clock_names:
+        if ((x.scheme in ("gray_bus", "ndff_bus") or x.name in scalar_buses)
+                and x.src_kind == "ff" and x.src_clock in clock_names):
             n = f"gray_{sanitize(x.src)}"
             names.append(proposals.setdefault(n, Check(n, "gray", {"signal": x.src, "clock": x.src_clock})).name)
         if (pulse_checks and x.scheme == "ndff" and x.logic in ("direct", "inverter")
@@ -1595,9 +1670,11 @@ def to_config(s: Structure, clock_names: set[str], pulse_checks: bool = False,
                     names.append(check.name)
         if x.scheme == "mux_enable" and x.dst_clock in clock_names and x.enable:
             n = f"en_{sanitize(x.src)}__{sanitize(x.dst)}"
-            names.append(proposals.setdefault(n, Check(n, "en_stable", {"data": x.src, "enable": x.enable,
-                                                        "clock": x.dst_clock,
-                                                        "enable_active": x.enable_active})).name)
+            capture = {"data": x.src, "enable": x.enable, "clock": x.dst_clock,
+                       "enable_active": x.enable_active}
+            if x.word_select is not None:
+                capture.update(word_select=x.word_select, word_index=x.word_index)
+            names.append(proposals.setdefault(n, Check(n, "en_stable", capture)).name)
         if (x.scheme in ("ndff", "ndff_bus") and x.logic == "combo"
                 and x.dst_clock in clock_names and x.cell is None):
             # T-GLITCH: all foreign-domain sources of the logic in front of this first stage
@@ -1789,4 +1866,11 @@ def to_config(s: Structure, clock_names: set[str], pulse_checks: bool = False,
                 anames.append(an)
             crossings.append(Crossing(m.name, Endpoint(m.select, None), Endpoint(m.output, None),
                                       "clock_mux", [check.name], anames))
+    if fifo_checks:
+        for f in s.fifos:
+            n = f"fifo_{sanitize(f.memory)}"
+            check = proposals.setdefault(n, Check(n, "fifo", f.params()))
+            crossings.append(Crossing(f"fifo_{sanitize(f.memory)}_data",
+                                      Endpoint(f.wr_data, f.wr_clock), Endpoint(f.rd_data, f.rd_clock),
+                                      "async_fifo", [check.name], []))
     return crossings, list(checks.values()), list(assumptions.values())

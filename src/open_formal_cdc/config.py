@@ -122,6 +122,7 @@ class Options:
     hazard_async: bool = False  # allow independent source domains in the capture-period model
     rdc_checks: bool = False  # propose reset-domain capture checks for source/destination reset pairs
     clock_mux_checks: bool = False  # propose runt-phase checks for simple clock multiplexers
+    provenance: bool = False     # optional provenance.json export; no effect on verdicts
 
 
 @dataclass
@@ -312,6 +313,7 @@ def parse_config(raw: dict, path: Path) -> Config:
         hazard_async=bool(o.get("hazard_async", False)),
         rdc_checks=bool(o.get("rdc_checks", False)),
         clock_mux_checks=bool(o.get("clock_mux_checks", False)),
+        provenance=bool(o.get("provenance", False)),
     )
     if options.clock_ratio not in ("free", "periods"):
         raise ConfigError("options.clock_ratio: expected free or periods")

@@ -140,3 +140,106 @@ def test_m5_auto_proposal(tmp_path):
     assert "rename $driver$u_sync.q ofcdc_m5_second_ff0" in sby
     w = (tmp_path / "j" / "wrapper_ticks.v").read_text()
     assert "ofcdc_settled #(.W(4), .STABLE_EDGES(2)) chk_m5_u_sync_q" in w
+
+
+def fifo_structure(data=None):
+    from open_formal_cdc.config import Clock, Input
+    raw = data or json.loads((DATA / "async_fifo.json").read_text())
+    top = next(iter(raw["modules"]))
+    g = Graph.from_json(raw, top)
+    return analyze(g, [Clock("w", "wclk"), Clock("r", "rclk")],
+                   [Input("winc", "w"), Input("wdata", "w"), Input("rinc", "r")],
+                   {"wrst_n", "rrst_n"})
+
+
+def test_async_fifo_fwft_recognition_and_explicit_priority():
+    st = fifo_structure()
+    assert st.fifo_rejections == []
+    (f,) = st.fifos
+    assert f.params() == {"wr_clock": "w", "wr_en": "winc", "wr_full": "wfull",
+                          "wr_data": "wdata", "rd_clock": "r", "rd_en": "rinc",
+                          "rd_empty": "rempty", "rd_data": "rdata", "depth": 4,
+                          "read_latency": 0}
+    assert (f.wr_binary, f.wr_gray, f.rd_binary, f.rd_gray) == ("wbin", "wptr", "rbin", "rptr")
+    crossings, checks, _ = to_config(st, {"w", "r"})
+    assert {c.name for c in checks} == {"gray_wptr", "gray_rptr", "fifo_mem"}
+    fifo_crossing = next(x for x in crossings if x.scheme == "async_fifo")
+    assert fifo_crossing.checks == ["fifo_mem"]
+    _, explicit, _ = to_config(st, {"w", "r"}, fifo_checks=False)
+    assert {c.name for c in explicit} == {"gray_wptr", "gray_rptr"}
+
+
+def test_async_fifo_recognition_survives_complete_renaming():
+    import copy
+    raw = copy.deepcopy(json.loads((DATA / "async_fifo.json").read_text()))
+    module = raw["modules"].pop("async_fifo")
+    raw["modules"]["t"] = module
+    ports = {n: f"p{i}" for i, n in enumerate(module["ports"])}
+    nets = {n: f"n{i}" for i, n in enumerate(module["netnames"])}
+    cells = {n: f"c{i}" for i, n in enumerate(module["cells"])}
+    module["ports"] = {ports[n]: p for n, p in module["ports"].items()}
+    module["netnames"] = {nets[n]: p for n, p in module["netnames"].items()}
+    module["cells"] = {cells[n]: c for n, c in module["cells"].items()}
+    module["memories"] = {"storage": module["memories"]["mem"]}
+    for c in module["cells"].values():
+        if str(c.get("parameters", {}).get("MEMID", "")).lstrip("\\") == "mem":
+            c["parameters"]["MEMID"] = "\\storage"
+    g = Graph.from_json(raw, "t")
+    st = analyze(g, [Clock("w", ports["wclk"]), Clock("r", ports["rclk"])],
+                 [Input(ports["winc"], "w"), Input(ports["wdata"], "w"),
+                  Input(ports["rinc"], "r")], {ports["wrst_n"], ports["rrst_n"]})
+    (f,) = st.fifos
+    assert f.memory == "storage" and f.wr_en == ports["winc"] and f.rd_en == ports["rinc"]
+    assert f.wr_full == ports["wfull"] and f.rd_empty == ports["rempty"]
+    assert f.wr_binary == nets["wbin"] and f.rd_gray == nets["rptr"]
+    _, checks, _ = to_config(st, {"w", "r"})
+    assert {c.template for c in checks} == {"gray", "fifo"}
+    assert next(c for c in checks if c.template == "fifo").name == "fifo_storage"
+
+
+def test_async_fifo_negative_and_ambiguous_controls():
+    import copy
+    raw = json.loads((DATA / "async_fifo.json").read_text())
+    broken = copy.deepcopy(raw)
+    module = broken["modules"]["async_fifo"]
+    module["cells"]["$52"]["connections"]["A"][0] = module["cells"]["$driver$wbin"]["connections"]["Q"][0]
+    st = fifo_structure(broken)
+    assert st.fifos == []
+    assert any("empty or full flag" in reason for reason in st.fifo_rejections)
+    _, checks, _ = to_config(st, {"w", "r"})
+    assert {c.template for c in checks} == {"gray"}
+
+    ambiguous = copy.deepcopy(raw)
+    module = ambiguous["modules"]["async_fifo"]
+    module["ports"]["second_full"] = {"direction": "output", "bits": list(module["ports"]["wfull"]["bits"])}
+    st = fifo_structure(ambiguous)
+    assert st.fifos == []
+    assert any("empty or full flag" in reason for reason in st.fifo_rejections)
+
+
+@pytest.mark.parametrize("combine", [False, True])
+def test_output_convergence_distinguishes_packing_and_logic(combine):
+    ports = {"clk_a": {"direction": "input", "bits": [1]},
+             "clk_b": {"direction": "input", "bits": [2]},
+             "din": {"direction": "input", "bits": [3, 4]},
+             "out": {"direction": "output", "bits": [9, 11] if combine else [9, 10]}}
+    cells = {}
+    nets = {}
+    for index in range(2):
+        for stage, (clock, start) in enumerate([(1, 3), (2, 5), (2, 7)]):
+            name = f"q{index}_{stage}"
+            nets[name] = {"bits": [start + index + 2]}
+            cells[name] = {"type": "$dff",
+                           "connections": {"CLK": [clock], "D": [start + index], "Q": nets[name]["bits"]},
+                           "port_directions": {"CLK": "input", "D": "input", "Q": "output"}}
+    if combine:
+        cells["gate"] = {"type": "$or", "connections": {"A": [9], "B": [10], "Y": [11]},
+                         "port_directions": {"A": "input", "B": "input", "Y": "output"}}
+    graph = Graph.from_json({"modules": {"top": {"ports": ports, "netnames": nets, "cells": cells}}}, "top")
+    st = analyze(graph, CLOCKS, [Input("din", "a")], set())
+    group, = st.convergence
+    assert group["output_relation"] == ("shared_bit" if combine else "packed_only")
+    assert group["shared_bit_offsets"] == ([1] if combine else [])
+    paths, checks, _ = to_config(st, {"a", "b"})
+    assert all("conv_out" in x.checks for x in paths)
+    assert any(c.name == "conv_out" and c.params["role"] == "convergence" for c in checks)

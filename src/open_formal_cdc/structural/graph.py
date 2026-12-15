@@ -81,6 +81,7 @@ class Graph:
     driver: dict[Bit, Driver] = field(default_factory=dict)
     loads: dict[Bit, list[tuple[str, str, int]]] = field(default_factory=dict)
     bit_names: dict[Bit, list[tuple[str, int]]] = field(default_factory=dict)
+    memories: dict[str, dict] = field(default_factory=dict)
 
     @classmethod
     def from_json(cls, data: dict, top: str) -> "Graph":
@@ -92,6 +93,7 @@ class Graph:
         ports = {n: (p["direction"], p["bits"]) for n, p in m.get("ports", {}).items()}
         netnames = {n: (v["bits"], bool(v.get("hide_name", 0))) for n, v in m.get("netnames", {}).items()}
         g = cls(top, cells, ports, netnames)
+        g.memories = m.get("memories", {})
         g.net_attrs = {n: v.get("attributes", {}) for n, v in m.get("netnames", {}).items()}
         g.out_bits = {b for d, bits in ports.values() if d == "output" for b in bits if isinstance(b, int)}
         for n, (d, bits) in ports.items():

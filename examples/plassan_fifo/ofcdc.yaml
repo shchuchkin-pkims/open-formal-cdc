@@ -1,0 +1,39 @@
+# Author: Shchuchkin E. Yu. <shchuchkin-pkims@yandex.ru>
+# Depth 3, width 8. Change DEPTH and DW for the scaling experiment.
+design:
+  top: plassan_fifo
+  files: [plassan_fifo.sv]
+  params: {DEPTH: 3, DW: 8, AW: 2}
+clocks:
+  - {name: w, port: wclk}
+  - {name: r, port: rclk}
+resets:
+  - {port: wrst_n, active: low, clock: w}
+  - {port: rrst_n, active: low, clock: r}
+inputs:
+  - {port: winc, clock: w}
+  - {port: rinc, clock: r}
+  - {port: wcg}
+  - {port: rcg}
+checks:
+  - name: data_stable
+    template: en_stable
+    data: rdata
+    enable: r_active
+    clock: r
+    focus: data_source
+    cut: [counter]
+    cut_mode: state
+    expect: proven
+  - {name: gray_wptr, template: gray, signal: wptr, clock: w, expect: proven}
+  - {name: gray_rptr, template: gray, signal: rptr, clock: r, expect: proven}
+options:
+  time_models: [clk2ff]
+  timeout: 120
+  cover_depth: 60
+variants:
+  gate_on:
+    assumptions:
+      - {name: wcg_on, kind: constant, signal: wcg, value: 1}
+      - {name: rcg_on, kind: constant, signal: rcg, value: 1}
+    expect: {data_stable: proven, gray_wptr: proven, gray_rptr: proven}

@@ -87,7 +87,23 @@ def gray_cuts(g: Graph, params: dict) -> list[str]:
     return _names(g, _cone_flops(g, next_bits) - keep)
 
 
+def data_source_cuts(g: Graph, params: dict) -> list[str]:
+    """Keep the measured data and capture support, cut auxiliary source state."""
+    data_bits = _bits(g, str(params["data"]))
+    enable_bits = _bits(g, str(params["enable"]))
+    keep = _direct_flops(g, data_bits + enable_bits)
+    next_bits = []
+    for bit in data_bits:
+        driver = g.driver.get(bit)
+        if driver and driver.kind == "cell" and g.cells[driver.name].is_ff:
+            next_bits += g.cells[driver.name].conns.get("D", [])
+    candidates = (_cone_flops(g, next_bits) | _cone_flops(g, enable_bits)) - keep
+    return _names(g, candidates)
+
+
 def propose_cuts(g: Graph, template: str, params: dict) -> list[str]:
+    if template == "en_stable" and params.get("focus") == "data_source":
+        return data_source_cuts(g, params)
     if template == "en_stable":
         return en_stable_cuts(g, params)
     if template == "gray":

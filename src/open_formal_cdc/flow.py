@@ -18,8 +18,9 @@ from .executor import Executor
 from .explain import explain_onechange
 from .frontend import copy_sources, frontend_script
 from .jobs import Job, build_job, is_environment, twin_check
-from .model import Verdict, assumption_states, crossing_verdict, model_dict
+from .model import Verdict, assumption_states, crossing_verdict, model_dict, source_twins
 from .netlist import Netlist
+from .provenance import capture_structure, write_run_provenance
 from .structural import Graph, Structure, analyze, to_config
 from .structural.cells import cell_spec_from_config
 from .results import ModelResult, job_results, overall
@@ -261,14 +262,15 @@ def _run_after_frontend(cfg: Config, out: Path, executor: Executor, parallel: in
         cell_of = {y.name: y.cell_type for y in (structures[v.name].crossings if v.name in structures else [])
                    if y.cell_type}
         for x in crossings_v[v.name]:
+            twins = source_twins(x, assumptions_v[v.name], st)
             verdict, reasons, deps = crossing_verdict(x, check_status, check_assumes, st, twin_assumes,
-                                                      advisory)
+                                                      advisory, static_twins=twins)
             ct = cell_of.get(x.name)
             if ct and cell_verdicts and ct in cell_verdicts and x.scheme == "user_cell":
                 cv, creasons = cell_verdicts[ct]
                 verdict, reasons = (cv, creasons) if verdict in ("structural", "safe") else (verdict, reasons + creasons)
             verdicts.append(Verdict(v.name, x.name, x.scheme, verdict, reasons, deps,
-                                    vexp[v.name].get(x.name)))
+                                    vexp[v.name].get(x.name), static_twins=twins))
     log(f"[3/3] done in {time.time() - t0:.0f} s")
     result = RunResult(outcomes, verdicts, states, structures, crossings_v, assumptions_v, cell_results or {})
     write_json(cfg, result, out)
@@ -302,6 +304,8 @@ def write_json(cfg: Config, result: RunResult, out: Path) -> None:
                            result.structures.get(v.name), result.assumptions.get(v.name, cfg.assumptions))
         for v in cfg.variants}}
     (out / "cdc_model.json").write_text(json.dumps(model, ensure_ascii=False, indent=2), encoding="utf-8")
+    if cfg.options.provenance:
+        write_run_provenance(cfg, result, out)
 
 
 def _src_order(cfg: Config, v) -> list[str]:
@@ -328,18 +332,28 @@ def structural(cfg: Config, out: Path, variants, only: list[str] | None = None):
         vcfg = variant_config(cfg, v)
         if vcfg.options.structural:
             data = json.loads((out / v.name / "frontend" / "netlist.json").read_text())
-            st = analyze(Graph.from_json(data, cfg.design.top), cfg.clocks, cfg.inputs,
+            graph = Graph.from_json(data, cfg.design.top)
+            st = analyze(graph, cfg.clocks, cfg.inputs,
                          {r.port for r in cfg.resets}, cfg.clock_domains or None, cfg.outputs or None,
                          {c["module"]: cell_spec_from_config(c) for c in cfg.cells} or None)
             structures[v.name] = st
             (out / v.name / "structure.json").write_text(
                 json.dumps(asdict(st), ensure_ascii=False, indent=2), encoding="utf-8")
+            events = [] if vcfg.options.provenance else None
             auto_x, auto_c, auto_a = to_config(st, clock_names, vcfg.options.pulse_checks,
                                                vcfg.options.pulse_min_edges, vcfg.options.meta_checks,
                                                vcfg.options.hazard_checks, vcfg.options.hazard_domain_inputs,
                                                vcfg.options.hazard_async, vcfg.options.rdc_checks,
                                                vcfg.options.clock_mux_checks, vcfg.options.m5_checks,
-                                               vcfg.options.m5_group)
+                                               vcfg.options.m5_group, events=events,
+                                               fifo_checks=not any(c.template == "fifo" for c in checks))
+            if vcfg.options.provenance:
+                base_x, base_c, base_a = to_config(st, clock_names)
+                rtl_attributes = {x.name: {"src": sorted(graph.marks(x.src)),
+                                           "dst": sorted(graph.marks(x.dst))}
+                                  for x in list(st.crossings) + list(st.reset_crossings)}
+            else:
+                base_x = base_c = base_a = rtl_attributes = None
             anames = {a.name for a in assumptions}
             assumptions += [a for a in auto_a if a.name not in anames]
             have = {(x.src.signal, x.dst.signal) for x in crossings}
@@ -348,6 +362,9 @@ def structural(cfg: Config, out: Path, variants, only: list[str] | None = None):
             checks += [c for c in auto_c if c.name not in names]
         if only:
             checks = [c for c in checks if c.name in only]
+        if vcfg.options.structural and vcfg.options.provenance:
+            capture_structure(vcfg, v.name, st, auto_x, auto_c, auto_a, base_x, base_c, base_a,
+                              events, crossings, checks, assumptions, rtl_attributes, out)
         crossings_v[v.name] = crossings
         checks_v[v.name] = checks
         assumptions_v[v.name] = assumptions

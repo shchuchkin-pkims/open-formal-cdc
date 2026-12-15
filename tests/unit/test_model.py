@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from open_formal_cdc.config import ConfigError, Crossing, Endpoint, parse_config
-from open_formal_cdc.model import assumption_states, crossing_verdict
+from open_formal_cdc.config import Assumption, ConfigError, Crossing, Endpoint, parse_config
+from open_formal_cdc.model import assumption_states, crossing_verdict, source_twins
 
 
 def x(scheme="handshake", checks=(), assumptions=()):
@@ -43,8 +43,22 @@ def test_assumption_chain():
 
 
 def test_static_scheme_by_assumption_only():
-    v, _, _ = verdict(x(scheme="static", assumptions=["s"]), states={"s": "proven"})
-    assert v == "safe"
+    path = x(scheme="static", assumptions=["a"])
+    def classify(params, state="proven", kind="static"):
+        states = {"a": state, "env": "environment"}
+        twins = source_twins(path, [Assumption("a", kind, params)], states)
+        return crossing_verdict(path, {}, {}, states, {"a": ["env"]}, static_twins=twins)[0]
+
+    assert classify({"signal": "s"}) == "safe_assuming"
+    assert classify({"signals": ["s"]}) == "safe_assuming"
+    for state in ("refuted", "environment", "unverified", "missing"):
+        assert classify({"signal": "s"}, state) == "unresolved"
+    assert classify({"signal": "d"}) == "unresolved"
+    assert classify({"signal": "s", "signals_match": "other"}) == "unresolved"
+    assert classify({"signal": "s"}, kind="onehot0") == "unresolved"
+    assert verdict(path, states={"a": "proven"})[0] == "unresolved"
+    assert crossing_verdict(path, {}, {}, {"a": "proven"}, {}, static_twins=["a"])[0] == "safe"
+    assert verdict(x(checks=["c"]), {"c": "proven"}, {"c": ["absent"]})[0] == "unresolved"
 
 
 def test_assumption_states():

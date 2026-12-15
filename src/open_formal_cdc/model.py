@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 
-from .config import Config, Crossing
+from .config import Assumption, Config, Crossing
 
 # Schemes that are acceptable by structure alone when no checks are attached.
 STRUCTURAL_SCHEMES = ("ndff", "reset_sync", "user_cell", "async_fifo")
@@ -36,6 +36,7 @@ class Verdict:
     reasons: list[str] = field(default_factory=list)
     relies_on: list[str] = field(default_factory=list)
     expect: str | None = None
+    static_twins: list[str] = field(default_factory=list)
 
     @property
     def ok(self) -> bool | None:
@@ -53,9 +54,21 @@ def assumption_states(assumptions: list, environment: set[str], twin_status: dic
     return states
 
 
+def source_twins(x: Crossing, assumptions: list[Assumption], states: dict[str, str]) -> list[str]:
+    """Direct static assertions over the complete source, never environment promises."""
+    if x.scheme != "static" or x.checks:
+        return []
+    return [a.name for a in assumptions
+            if a.name in x.assumptions and a.kind == "static"
+            and states.get(a.name) in ("proven", "refuted", "unverified")
+            and not a.params.get("signals_match")
+            and (a.params.get("signals") or [a.params.get("signal")]) == [x.src.signal]]
+
+
 def crossing_verdict(x: Crossing, check_status: dict[str, str], check_assumes: dict[str, list[str]],
                      states: dict[str, str], twin_assumes: dict[str, list[str]],
-                     advisory: set[str] | None = None) -> tuple[str, list[str], list[str]]:
+                     advisory: set[str] | None = None, *,
+                     static_twins: list[str] | None = None) -> tuple[str, list[str], list[str]]:
     """Verdict, reasons and the closure of assumptions the crossing relies on."""
     deps: list[str] = []
 
@@ -93,7 +106,7 @@ def crossing_verdict(x: Crossing, check_status: dict[str, str], check_assumes: d
     for a in deps:
         if states.get(a) == "refuted":
             reasons.append(f"assumption {a} refuted")
-        elif states.get(a) == "unverified":
+        elif states.get(a) not in ("proven", "environment"):
             reasons.append(f"assumption {a} not verified")
     if reasons:
         return "unresolved", reasons, deps
@@ -101,6 +114,10 @@ def crossing_verdict(x: Crossing, check_status: dict[str, str], check_assumes: d
         if x.scheme in STRUCTURAL_SCHEMES:
             return "structural", [f"scheme {x.scheme} accepted by structure"], deps
         return "unresolved", [f"no checks for scheme {x.scheme}"], deps
+    if not x.checks:
+        if x.scheme != "static" or not any(
+                a in x.assumptions and states.get(a) == "proven" for a in static_twins or []):
+            return "unresolved", ["no check or proven static twin for the source"], deps
     env = [a for a in deps if states.get(a) == "environment"]
     if env:
         return "safe_assuming", [f"environment assumption {a}" for a in env], deps
@@ -127,7 +144,7 @@ def model_dict(cfg: Config, variant: str, outcomes: list, verdicts: list[Verdict
                        "structure": {k: v for k, v in asdict(sx[x.name]).items()
                                      if k in ("stages", "enable", "enable_active", "logic", "bits", "notes")}
                        if x.name in sx else None,
-                       **{k: v for k, v in asdict(vd).items() if k in ("verdict", "reasons", "relies_on")}}
+                       **{k: v for k, v in asdict(vd).items() if k in ("verdict", "reasons", "relies_on", "static_twins")}}
                       for x in crossings for vd in verdicts if vd.crossing == x.name],
         "convergence": structure.convergence if structure else [],
         "warnings": structure.warnings if structure else [],

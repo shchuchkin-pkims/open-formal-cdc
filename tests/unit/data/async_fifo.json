@@ -1,0 +1,1126 @@
+{
+  "creator": "Yosys 0.71+50 (git sha1 583f380c6, Release, Clang /usr/bin/clang++ 21.1.8)",
+  "modules": {
+    "async_fifo": {
+      "attributes": {
+        "top": "00000000000000000000000000000001",
+        "src": "../../examples/async_fifo/async_fifo.sv:20.8"
+      },
+      "ports": {
+        "wclk": {
+          "direction": "input",
+          "bits": [ 2 ]
+        },
+        "wrst_n": {
+          "direction": "input",
+          "bits": [ 3 ]
+        },
+        "winc": {
+          "direction": "input",
+          "bits": [ 4 ]
+        },
+        "wdata": {
+          "direction": "input",
+          "bits": [ 5, 6, 7, 8 ]
+        },
+        "wfull": {
+          "direction": "output",
+          "bits": [ 9 ]
+        },
+        "rclk": {
+          "direction": "input",
+          "bits": [ 10 ]
+        },
+        "rrst_n": {
+          "direction": "input",
+          "bits": [ 11 ]
+        },
+        "rinc": {
+          "direction": "input",
+          "bits": [ 12 ]
+        },
+        "rdata": {
+          "direction": "output",
+          "bits": [ 13, 14, 15, 16 ]
+        },
+        "rempty": {
+          "direction": "output",
+          "bits": [ 17 ]
+        }
+      },
+      "cells": {
+        "$0": {
+          "hide_name": 1,
+          "type": "$logic_not",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:43.42-43.48"
+          },
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 9 ],
+            "Y": [ 18 ]
+          }
+        },
+        "$11": {
+          "hide_name": 1,
+          "type": "$xor",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000011",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000011",
+            "Y_WIDTH": "00000000000000000000000000000011"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:32.29-32.41"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 19, 20, "0" ],
+            "B": [ 21, 19, 20 ],
+            "Y": [ 22, 23, 24 ]
+          }
+        },
+        "$14": {
+          "hide_name": 1,
+          "type": "$mux",
+          "parameters": {
+            "WIDTH": "00000000000000000000000000000100"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:49.19-49.45"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ "0", "0", "0", "0" ],
+            "B": [ "1", "1", "1", "1" ],
+            "S": [ 25 ],
+            "Y": [ 26, 27, 28, 29 ]
+          }
+        },
+        "$15": {
+          "hide_name": 1,
+          "type": "$memwr_v2",
+          "parameters": {
+            "ABITS": "00000000000000000000000000000010",
+            "CLK_ENABLE": "00000000000000000000000000000001",
+            "CLK_POLARITY": "00000000000000000000000000000001",
+            "MEMID": "\\mem",
+            "PORTID": "00000000000000000000000000000000",
+            "PRIORITY_MASK": "",
+            "WIDTH": "00000000000000000000000000000100"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:49.19-49.45"
+          },
+          "port_directions": {
+            "ADDR": "input",
+            "CLK": "input",
+            "DATA": "input",
+            "EN": "input"
+          },
+          "connections": {
+            "ADDR": [ 30, 31 ],
+            "CLK": [ 2 ],
+            "DATA": [ 5, 6, 7, 8 ],
+            "EN": [ 26, 27, 28, 29 ]
+          }
+        },
+        "$2": {
+          "hide_name": 1,
+          "type": "$logic_and",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:43.19-43.49"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 4 ],
+            "B": [ 18 ],
+            "Y": [ 32 ]
+          }
+        },
+        "$23": {
+          "hide_name": 1,
+          "type": "$xor",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:38.46-38.59"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 33 ],
+            "B": [ 34 ],
+            "Y": [ 35 ]
+          }
+        },
+        "$24": {
+          "hide_name": 1,
+          "type": "$xor",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:38.46-38.59"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 35 ],
+            "B": [ 36 ],
+            "Y": [ 37 ]
+          }
+        },
+        "$27": {
+          "hide_name": 1,
+          "type": "$ne",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:52.19-52.40"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 38 ],
+            "B": [ 33 ],
+            "Y": [ 39 ]
+          }
+        },
+        "$28": {
+          "hide_name": 1,
+          "type": "$eq",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000010",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000010",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:52.46-52.75"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 30, 31 ],
+            "B": [ 37, 35 ],
+            "Y": [ 40 ]
+          }
+        },
+        "$29": {
+          "hide_name": 1,
+          "type": "$logic_and",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:52.18-52.76"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 39 ],
+            "B": [ 40 ],
+            "Y": [ 9 ]
+          }
+        },
+        "$31": {
+          "hide_name": 1,
+          "type": "$logic_not",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:55.26-55.33"
+          },
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 17 ],
+            "Y": [ 41 ]
+          }
+        },
+        "$32": {
+          "hide_name": 1,
+          "type": "$logic_and",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:55.18-55.33"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 12 ],
+            "B": [ 41 ],
+            "Y": [ 42 ]
+          }
+        },
+        "$34": {
+          "hide_name": 1,
+          "type": "$mux",
+          "parameters": {
+            "WIDTH": "00000000000000000000000000000011"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:56.33-56.54"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ "0", "0", "0" ],
+            "B": [ "1", "0", "0" ],
+            "S": [ 42 ],
+            "Y": [ 43, 44, 45 ]
+          }
+        },
+        "$35": {
+          "hide_name": 1,
+          "type": "$add",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000011",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000011",
+            "Y_WIDTH": "00000000000000000000000000000011"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:56.25-56.55"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 46, 47, 48 ],
+            "B": [ 43, 44, 45 ],
+            "Y": [ 49, 50, 51 ]
+          }
+        },
+        "$4": {
+          "hide_name": 1,
+          "type": "$mux",
+          "parameters": {
+            "WIDTH": "00000000000000000000000000000011"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:44.33-44.55"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ "0", "0", "0" ],
+            "B": [ "1", "0", "0" ],
+            "S": [ 32 ],
+            "Y": [ 52, 53, 54 ]
+          }
+        },
+        "$41": {
+          "hide_name": 1,
+          "type": "$xor",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000011",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000011",
+            "Y_WIDTH": "00000000000000000000000000000011"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:32.29-32.41"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 50, 51, "0" ],
+            "B": [ 49, 50, 51 ],
+            "Y": [ 55, 56, 57 ]
+          }
+        },
+        "$49": {
+          "hide_name": 1,
+          "type": "$xor",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:38.46-38.59"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 58 ],
+            "B": [ 59 ],
+            "Y": [ 60 ]
+          }
+        },
+        "$5": {
+          "hide_name": 1,
+          "type": "$add",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000011",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000011",
+            "Y_WIDTH": "00000000000000000000000000000011"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:44.25-44.56"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 30, 31, 38 ],
+            "B": [ 52, 53, 54 ],
+            "Y": [ 21, 19, 20 ]
+          }
+        },
+        "$50": {
+          "hide_name": 1,
+          "type": "$xor",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:38.46-38.59"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 60 ],
+            "B": [ 61 ],
+            "Y": [ 62 ]
+          }
+        },
+        "$52": {
+          "hide_name": 1,
+          "type": "$eq",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000011",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000011",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:61.20-61.41"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 46, 47, 48 ],
+            "B": [ 62, 60, 58 ],
+            "Y": [ 17 ]
+          }
+        },
+        "$55": {
+          "hide_name": 1,
+          "type": "$memrd_v2",
+          "parameters": {
+            "ABITS": "00000000000000000000000000000010",
+            "ARST_VALUE": "xxxx",
+            "CE_OVER_SRST": "00000000000000000000000000000000",
+            "CLK_ENABLE": "00000000000000000000000000000000",
+            "CLK_POLARITY": "00000000000000000000000000000000",
+            "COLLISION_X_MASK": "",
+            "INIT_VALUE": "xxxx",
+            "MEMID": "\\mem",
+            "SRST_VALUE": "xxxx",
+            "TRANSPARENCY_MASK": "",
+            "WIDTH": "00000000000000000000000000000100"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:62.18-62.35"
+          },
+          "port_directions": {
+            "ADDR": "input",
+            "ARST": "input",
+            "CLK": "input",
+            "DATA": "output",
+            "EN": "input",
+            "SRST": "input"
+          },
+          "connections": {
+            "ADDR": [ 46, 47 ],
+            "ARST": [ "0" ],
+            "CLK": [ "x" ],
+            "DATA": [ 13, 14, 15, 16 ],
+            "EN": [ "1" ],
+            "SRST": [ "0" ]
+          }
+        },
+        "$driver$rbin": {
+          "hide_name": 1,
+          "type": "$aldff",
+          "parameters": {
+            "ALOAD_POLARITY": "00000000000000000000000000000000",
+            "CLK_POLARITY": "00000000000000000000000000000001",
+            "WIDTH": "00000000000000000000000000000011"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:57.3"
+          },
+          "port_directions": {
+            "AD": "input",
+            "ALOAD": "input",
+            "CLK": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "AD": [ "0", "0", "0" ],
+            "ALOAD": [ 11 ],
+            "CLK": [ 10 ],
+            "D": [ 49, 50, 51 ],
+            "Q": [ 46, 47, 48 ]
+          }
+        },
+        "$driver$rptr": {
+          "hide_name": 1,
+          "type": "$aldff",
+          "parameters": {
+            "ALOAD_POLARITY": "00000000000000000000000000000000",
+            "CLK_POLARITY": "00000000000000000000000000000001",
+            "WIDTH": "00000000000000000000000000000011"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:57.3"
+          },
+          "port_directions": {
+            "AD": "input",
+            "ALOAD": "input",
+            "CLK": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "AD": [ "0", "0", "0" ],
+            "ALOAD": [ 11 ],
+            "CLK": [ 10 ],
+            "D": [ 55, 56, 57 ],
+            "Q": [ 63, 64, 65 ]
+          }
+        },
+        "$driver$u_rsync.q": {
+          "hide_name": 1,
+          "type": "$aldff",
+          "parameters": {
+            "ALOAD_POLARITY": "00000000000000000000000000000000",
+            "CLK_POLARITY": "00000000000000000000000000000001",
+            "WIDTH": "00000000000000000000000000000011"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:15.3"
+          },
+          "port_directions": {
+            "AD": "input",
+            "ALOAD": "input",
+            "CLK": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "AD": [ "0", "0", "0" ],
+            "ALOAD": [ 11 ],
+            "CLK": [ 10 ],
+            "D": [ 66, 67, 68 ],
+            "Q": [ 61, 59, 58 ]
+          }
+        },
+        "$driver$u_rsync.s1": {
+          "hide_name": 1,
+          "type": "$aldff",
+          "parameters": {
+            "ALOAD_POLARITY": "00000000000000000000000000000000",
+            "CLK_POLARITY": "00000000000000000000000000000001",
+            "WIDTH": "00000000000000000000000000000011"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:15.3"
+          },
+          "port_directions": {
+            "AD": "input",
+            "ALOAD": "input",
+            "CLK": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "AD": [ "0", "0", "0" ],
+            "ALOAD": [ 11 ],
+            "CLK": [ 10 ],
+            "D": [ 69, 70, 71 ],
+            "Q": [ 66, 67, 68 ]
+          }
+        },
+        "$driver$u_wsync.q": {
+          "hide_name": 1,
+          "type": "$aldff",
+          "parameters": {
+            "ALOAD_POLARITY": "00000000000000000000000000000000",
+            "CLK_POLARITY": "00000000000000000000000000000001",
+            "WIDTH": "00000000000000000000000000000011"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:15.3"
+          },
+          "port_directions": {
+            "AD": "input",
+            "ALOAD": "input",
+            "CLK": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "AD": [ "0", "0", "0" ],
+            "ALOAD": [ 3 ],
+            "CLK": [ 2 ],
+            "D": [ 72, 73, 74 ],
+            "Q": [ 36, 34, 33 ]
+          }
+        },
+        "$driver$u_wsync.s1": {
+          "hide_name": 1,
+          "type": "$aldff",
+          "parameters": {
+            "ALOAD_POLARITY": "00000000000000000000000000000000",
+            "CLK_POLARITY": "00000000000000000000000000000001",
+            "WIDTH": "00000000000000000000000000000011"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:15.3"
+          },
+          "port_directions": {
+            "AD": "input",
+            "ALOAD": "input",
+            "CLK": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "AD": [ "0", "0", "0" ],
+            "ALOAD": [ 3 ],
+            "CLK": [ 2 ],
+            "D": [ 63, 64, 65 ],
+            "Q": [ 72, 73, 74 ]
+          }
+        },
+        "$driver$wbin": {
+          "hide_name": 1,
+          "type": "$aldff",
+          "parameters": {
+            "ALOAD_POLARITY": "00000000000000000000000000000000",
+            "CLK_POLARITY": "00000000000000000000000000000001",
+            "WIDTH": "00000000000000000000000000000011"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:45.3"
+          },
+          "port_directions": {
+            "AD": "input",
+            "ALOAD": "input",
+            "CLK": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "AD": [ "0", "0", "0" ],
+            "ALOAD": [ 3 ],
+            "CLK": [ 2 ],
+            "D": [ 21, 19, 20 ],
+            "Q": [ 30, 31, 38 ]
+          }
+        },
+        "$driver$wptr": {
+          "hide_name": 1,
+          "type": "$aldff",
+          "parameters": {
+            "ALOAD_POLARITY": "00000000000000000000000000000000",
+            "CLK_POLARITY": "00000000000000000000000000000001",
+            "WIDTH": "00000000000000000000000000000011"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:45.3"
+          },
+          "port_directions": {
+            "AD": "input",
+            "ALOAD": "input",
+            "CLK": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "AD": [ "0", "0", "0" ],
+            "ALOAD": [ 3 ],
+            "CLK": [ 2 ],
+            "D": [ 22, 23, 24 ],
+            "Q": [ 69, 70, 71 ]
+          }
+        },
+        "$procmux$1": {
+          "hide_name": 1,
+          "type": "$mux",
+          "parameters": {
+            "WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:49.19-49.46|../../examples/async_fifo/async_fifo.sv:49.5-49.46"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ "0" ],
+            "B": [ "1" ],
+            "S": [ 32 ],
+            "Y": [ 25 ]
+          }
+        }
+      },
+      "memories": {
+        "mem": {
+          "hide_name": 0,
+          "attributes": {
+            "hdlname": "mem",
+            "src": "../../examples/async_fifo/async_fifo.sv:28.18"
+          },
+          "width": 4,
+          "start_offset": 0,
+          "size": 4
+        }
+      },
+      "netnames": {
+        "$0y": {
+          "hide_name": 1,
+          "bits": [ 18 ],
+          "attributes": {
+          }
+        },
+        "$11y": {
+          "hide_name": 1,
+          "bits": [ 22, 23, 24 ],
+          "attributes": {
+          }
+        },
+        "$13": {
+          "hide_name": 1,
+          "bits": [ 25 ],
+          "attributes": {
+            "src": "../../examples/async_fifo/async_fifo.sv:49.19-49.45"
+          }
+        },
+        "$14y": {
+          "hide_name": 1,
+          "bits": [ 26, 27, 28, 29 ],
+          "attributes": {
+          }
+        },
+        "$27y": {
+          "hide_name": 1,
+          "bits": [ 39 ],
+          "attributes": {
+          }
+        },
+        "$28y": {
+          "hide_name": 1,
+          "bits": [ 40 ],
+          "attributes": {
+          }
+        },
+        "$31y": {
+          "hide_name": 1,
+          "bits": [ 41 ],
+          "attributes": {
+          }
+        },
+        "$34y": {
+          "hide_name": 1,
+          "bits": [ 43, 44, 45 ],
+          "attributes": {
+          }
+        },
+        "$41y": {
+          "hide_name": 1,
+          "bits": [ 55, 56, 57 ],
+          "attributes": {
+          }
+        },
+        "$49y": {
+          "hide_name": 1,
+          "bits": [ 60 ],
+          "attributes": {
+          }
+        },
+        "$4y": {
+          "hide_name": 1,
+          "bits": [ 52, 53, 54 ],
+          "attributes": {
+          }
+        },
+        "$50y": {
+          "hide_name": 1,
+          "bits": [ 62 ],
+          "attributes": {
+          }
+        },
+        "do_read": {
+          "hide_name": 0,
+          "bits": [ 42 ],
+          "attributes": {
+            "hdlname": "do_read",
+            "src": "../../examples/async_fifo/async_fifo.sv:55.8"
+          }
+        },
+        "do_write": {
+          "hide_name": 0,
+          "bits": [ 32 ],
+          "attributes": {
+            "hdlname": "do_write",
+            "src": "../../examples/async_fifo/async_fifo.sv:43.8"
+          }
+        },
+        "rbin": {
+          "hide_name": 0,
+          "bits": [ 46, 47, 48 ],
+          "attributes": {
+            "hdlname": "rbin",
+            "src": "../../examples/async_fifo/async_fifo.sv:29.22"
+          }
+        },
+        "rbin_nx": {
+          "hide_name": 0,
+          "bits": [ 49, 50, 51 ],
+          "attributes": {
+            "hdlname": "rbin_nx",
+            "src": "../../examples/async_fifo/async_fifo.sv:56.15"
+          }
+        },
+        "rclk": {
+          "hide_name": 0,
+          "bits": [ 10 ],
+          "attributes": {
+            "hdlname": "rclk",
+            "src": "../../examples/async_fifo/async_fifo.sv:24.25"
+          }
+        },
+        "rdata": {
+          "hide_name": 0,
+          "bits": [ 13, 14, 15, 16 ],
+          "attributes": {
+            "hdlname": "rdata",
+            "src": "../../examples/async_fifo/async_fifo.sv:25.25"
+          }
+        },
+        "rempty": {
+          "hide_name": 0,
+          "bits": [ 17 ],
+          "attributes": {
+            "hdlname": "rempty",
+            "src": "../../examples/async_fifo/async_fifo.sv:26.25"
+          }
+        },
+        "rinc": {
+          "hide_name": 0,
+          "bits": [ 12 ],
+          "attributes": {
+            "hdlname": "rinc",
+            "src": "../../examples/async_fifo/async_fifo.sv:24.39"
+          }
+        },
+        "rptr": {
+          "hide_name": 0,
+          "bits": [ 63, 64, 65 ],
+          "attributes": {
+            "hdlname": "rptr",
+            "src": "../../examples/async_fifo/async_fifo.sv:29.34"
+          }
+        },
+        "rq2_wptr": {
+          "hide_name": 0,
+          "bits": [ 61, 59, 58 ],
+          "attributes": {
+            "hdlname": "rq2_wptr",
+            "src": "../../examples/async_fifo/async_fifo.sv:29.50"
+          }
+        },
+        "rrst_n": {
+          "hide_name": 0,
+          "bits": [ 11 ],
+          "attributes": {
+            "hdlname": "rrst_n",
+            "src": "../../examples/async_fifo/async_fifo.sv:24.31"
+          }
+        },
+        "u_rsync.clk": {
+          "hide_name": 0,
+          "bits": [ 10 ],
+          "attributes": {
+            "hdlname": "u_rsync clk",
+            "src": "../../examples/async_fifo/async_fifo.sv:10.24"
+          }
+        },
+        "u_rsync.d": {
+          "hide_name": 0,
+          "bits": [ 69, 70, 71 ],
+          "attributes": {
+            "hdlname": "u_rsync d",
+            "src": "../../examples/async_fifo/async_fifo.sv:11.24"
+          }
+        },
+        "u_rsync.q": {
+          "hide_name": 0,
+          "bits": [ 61, 59, 58 ],
+          "attributes": {
+            "hdlname": "u_rsync q",
+            "src": "../../examples/async_fifo/async_fifo.sv:12.24"
+          }
+        },
+        "u_rsync.rst_n": {
+          "hide_name": 0,
+          "bits": [ 11 ],
+          "attributes": {
+            "hdlname": "u_rsync rst_n",
+            "src": "../../examples/async_fifo/async_fifo.sv:10.29"
+          }
+        },
+        "u_rsync.s1": {
+          "hide_name": 0,
+          "bits": [ 66, 67, 68 ],
+          "attributes": {
+            "hdlname": "u_rsync s1",
+            "src": "../../examples/async_fifo/async_fifo.sv:14.17"
+          }
+        },
+        "u_wsync.clk": {
+          "hide_name": 0,
+          "bits": [ 2 ],
+          "attributes": {
+            "hdlname": "u_wsync clk",
+            "src": "../../examples/async_fifo/async_fifo.sv:10.24"
+          }
+        },
+        "u_wsync.d": {
+          "hide_name": 0,
+          "bits": [ 63, 64, 65 ],
+          "attributes": {
+            "hdlname": "u_wsync d",
+            "src": "../../examples/async_fifo/async_fifo.sv:11.24"
+          }
+        },
+        "u_wsync.q": {
+          "hide_name": 0,
+          "bits": [ 36, 34, 33 ],
+          "attributes": {
+            "hdlname": "u_wsync q",
+            "src": "../../examples/async_fifo/async_fifo.sv:12.24"
+          }
+        },
+        "u_wsync.rst_n": {
+          "hide_name": 0,
+          "bits": [ 3 ],
+          "attributes": {
+            "hdlname": "u_wsync rst_n",
+            "src": "../../examples/async_fifo/async_fifo.sv:10.29"
+          }
+        },
+        "u_wsync.s1": {
+          "hide_name": 0,
+          "bits": [ 72, 73, 74 ],
+          "attributes": {
+            "hdlname": "u_wsync s1",
+            "src": "../../examples/async_fifo/async_fifo.sv:14.17"
+          }
+        },
+        "wbin": {
+          "hide_name": 0,
+          "bits": [ 30, 31, 38 ],
+          "attributes": {
+            "hdlname": "wbin",
+            "src": "../../examples/async_fifo/async_fifo.sv:29.16"
+          }
+        },
+        "wbin_nx": {
+          "hide_name": 0,
+          "bits": [ 21, 19, 20 ],
+          "attributes": {
+            "hdlname": "wbin_nx",
+            "src": "../../examples/async_fifo/async_fifo.sv:44.15"
+          }
+        },
+        "wclk": {
+          "hide_name": 0,
+          "bits": [ 2 ],
+          "attributes": {
+            "hdlname": "wclk",
+            "src": "../../examples/async_fifo/async_fifo.sv:21.25"
+          }
+        },
+        "wdata": {
+          "hide_name": 0,
+          "bits": [ 5, 6, 7, 8 ],
+          "attributes": {
+            "hdlname": "wdata",
+            "src": "../../examples/async_fifo/async_fifo.sv:22.25"
+          }
+        },
+        "wfull": {
+          "hide_name": 0,
+          "bits": [ 9 ],
+          "attributes": {
+            "hdlname": "wfull",
+            "src": "../../examples/async_fifo/async_fifo.sv:23.25"
+          }
+        },
+        "winc": {
+          "hide_name": 0,
+          "bits": [ 4 ],
+          "attributes": {
+            "hdlname": "winc",
+            "src": "../../examples/async_fifo/async_fifo.sv:21.39"
+          }
+        },
+        "wptr": {
+          "hide_name": 0,
+          "bits": [ 69, 70, 71 ],
+          "attributes": {
+            "hdlname": "wptr",
+            "src": "../../examples/async_fifo/async_fifo.sv:29.28"
+          }
+        },
+        "wq2_rptr": {
+          "hide_name": 0,
+          "bits": [ 36, 34, 33 ],
+          "attributes": {
+            "hdlname": "wq2_rptr",
+            "src": "../../examples/async_fifo/async_fifo.sv:29.40"
+          }
+        },
+        "wrbin": {
+          "hide_name": 0,
+          "bits": [ 37, 35, 33 ],
+          "attributes": {
+            "hdlname": "wrbin",
+            "src": "../../examples/async_fifo/async_fifo.sv:51.15"
+          }
+        },
+        "wrst_n": {
+          "hide_name": 0,
+          "bits": [ 3 ],
+          "attributes": {
+            "hdlname": "wrst_n",
+            "src": "../../examples/async_fifo/async_fifo.sv:21.31"
+          }
+        }
+      }
+    }
+  }
+}

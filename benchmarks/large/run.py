@@ -112,6 +112,8 @@ def run_ofcdc(case: dict, work: Path, files: list[Path], parallel: int) -> dict:
 
     cfg, variant, _ = load_case(case)
     apply_engine_override(cfg)
+    if os.environ.get("OFCDC_PROVENANCE") == "1":
+        cfg.options.provenance = True
     cfg.design.files = files
     cfg.variants = [variant]
     out = work / "ofcdc"

@@ -19,6 +19,12 @@ def build(check: str, params: dict[str, Any], ctx: Context) -> Instance:
         raise TemplateError(f"check '{check}': enable must be 1 bit wide, not {ew}")
     if str(params.get("enable_active", "high")) == "low":
         en = f"~{en}"
+    if "word_select" in params or "word_index" in params:
+        select, sw = ctx.signal(str(need(params, "word_select", check)))
+        index = int(need(params, "word_index", check))
+        if not 0 <= index < (1 << sw):
+            raise TemplateError(f"check '{check}': word_index does not fit word_select")
+        en = f"({en} && ({select} == {sw}'d{index}))"
     clk = str(need(params, "clock", check))
     inst = f"chk_{check}"
     verilog = (f"  ofcdc_en_stable #(.W({width})) {inst} (.clk({ctx.clock(clk)}), "

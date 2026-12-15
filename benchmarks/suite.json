@@ -214,7 +214,7 @@
       "description": "The write side ignores full and can overwrite unread entries.",
       "ofcdc": {
         "kind": "check",
-        "name": "fifo",
+        "name": ["fifo", "fifo_mem"],
         "status": "cex"
       },
       "jasper": {
@@ -232,6 +232,7 @@
         "kind": "check",
         "name": [
           "fifo",
+          "fifo_mem",
           "gray_rptr"
         ],
         "status": "cex",

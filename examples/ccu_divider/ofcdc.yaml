@@ -1,0 +1,20 @@
+# Author: Shchuchkin E. Yu. <shchuchkin-pkims@yandex.ru>
+# Structural analysis of the original OpenSPARC divider and its generated clocks.
+design:
+  top: ccu_divider_probe
+  files:
+    - ../../tests/external/cache/open_sparc/ccu_divider.v
+    - ../../tests/external/cache/open_sparc/ccu_aux.v
+    - compat_cells.sv
+    - ccu_divider_probe.sv
+  params: {DIV: 0}
+clocks:
+  - {name: a, port: clkin}
+resets:
+  - {port: rst_n, active: low, clock: a}
+inputs:
+  - {port: div}
+options:
+  time_models: [clk2ff]
+  clock_mux_checks: true
+  timeout: 60
