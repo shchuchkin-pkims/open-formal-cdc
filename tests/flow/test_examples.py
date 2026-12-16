@@ -27,3 +27,4 @@ def test_example(cfg_path):
     bad = [(o.variant, o.check, o.status, o.expect) for o in result.outcomes if o.ok is False]
     bad += [(v.variant, v.crossing, v.verdict, v.expect) for v in result.verdicts if v.ok is False]
     assert not bad
+    assert result.mismatches == 0, result.missing_expected

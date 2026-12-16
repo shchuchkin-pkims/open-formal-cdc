@@ -1,0 +1,418 @@
+[
+  {
+    "div": 0,
+    "ok": true,
+    "seconds": 2.140692711000156,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 1,
+    "ok": true,
+    "seconds": 1.9874872279997362,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 2,
+    "ok": true,
+    "seconds": 1.9572218819994305,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 3,
+    "ok": true,
+    "seconds": 2.039789820999431,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 4,
+    "ok": true,
+    "seconds": 2.1467072699997516,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 5,
+    "ok": true,
+    "seconds": 1.9899331669994353,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 6,
+    "ok": true,
+    "seconds": 2.037721724000221,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 7,
+    "ok": true,
+    "seconds": 2.7896310460000677,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 8,
+    "ok": true,
+    "seconds": 2.044461222000791,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 9,
+    "ok": true,
+    "seconds": 2.0982919919997585,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 10,
+    "ok": true,
+    "seconds": 2.1080733689996123,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 11,
+    "ok": true,
+    "seconds": 1.8398639420001928,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 12,
+    "ok": true,
+    "seconds": 2.032903037000324,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 13,
+    "ok": true,
+    "seconds": 1.968635268000071,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 14,
+    "ok": true,
+    "seconds": 2.284184408999863,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 15,
+    "ok": true,
+    "seconds": 2.222009504000198,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 16,
+    "ok": true,
+    "seconds": 2.0100408389998847,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 17,
+    "ok": true,
+    "seconds": 2.219996232000085,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 18,
+    "ok": true,
+    "seconds": 3.0122281780004414,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 19,
+    "ok": true,
+    "seconds": 1.9672421220002434,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 20,
+    "ok": true,
+    "seconds": 2.6839706049995584,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 21,
+    "ok": true,
+    "seconds": 2.279606617999889,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 22,
+    "ok": true,
+    "seconds": 2.7916480829999273,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 23,
+    "ok": true,
+    "seconds": 2.1256328709996524,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 24,
+    "ok": true,
+    "seconds": 2.007550801999969,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 25,
+    "ok": true,
+    "seconds": 2.1009042599998793,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 26,
+    "ok": true,
+    "seconds": 2.157790090999697,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 27,
+    "ok": true,
+    "seconds": 1.9748265809994336,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 28,
+    "ok": true,
+    "seconds": 1.980298519999451,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 29,
+    "ok": true,
+    "seconds": 2.074092589999964,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 30,
+    "ok": true,
+    "seconds": 2.049218283999835,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  },
+  {
+    "div": 31,
+    "ok": true,
+    "seconds": 2.3853329570001733,
+    "counts": {},
+    "domains": [
+      "a"
+    ],
+    "generated": [
+      "dut.clkout_tmp_0.lib_inst.q"
+    ],
+    "warnings": []
+  }
+]

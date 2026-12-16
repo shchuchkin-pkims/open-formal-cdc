@@ -24,6 +24,18 @@ def test_one_way_and_missing_variant():
     assert compare(export(check), export(changed))["removed"]
 
 
+def test_renaming_reload_operands_preserves_arithmetic():
+    def spec(count, bound, width):
+        return dict(name="value", template="en_stable",
+                    params=dict(clock="a", data="x", enable="go",
+                                enable_compare=dict(counter=count, limit=bound, width=width, offset=1)))
+
+    before = export(spec("a0", "a1", 5))
+    aliases = {"a0": "b0", "a1": "b1"}
+    assert compare(before, export(spec("b0", "b1", 5)), aliases)["retained"] == 1
+    assert compare(before, export(spec("b0", "b1", 4)), aliases)["lost"]
+
+
 def test_redundant_instance_removed_but_obligation_retained():
     prop = dict(name="original", template="hs_req", params=dict(req="r", ack="s", clock="c"))
     other = dict(prop, name="transferred")

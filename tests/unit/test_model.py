@@ -20,6 +20,24 @@ def test_safe():
     assert verdict(x(checks=["c"]), {"c": "proven"})[0] == "safe"
 
 
+def test_selection_alone_does_not_establish_consumption():
+    path = x("mux_select", checks=["stability", "protocol"])
+
+    def check(states):
+        return crossing_verdict(path, states, {}, {}, {}, stability={"stability"})[0]
+
+    assert check({"stability": "cex"}) == "warning"
+    assert check({"stability": "cex", "protocol": "cex"}) == "unsafe"
+    assert check({"stability": "proven"}) == "unresolved"
+    assert check({"stability": "proven", "protocol": "proven"}) == "safe"
+
+
+def test_source_rotation_is_not_receiver_coherence():
+    path = x("ndff_bus", checks=["ring"])
+    for result, expected in (("proven", "warning"), ("cex", "unsafe"), ("unknown", "unresolved")):
+        assert crossing_verdict(path, {"ring": result}, {}, {}, {}, rings={"ring"})[0] == expected
+
+
 def test_unsafe_wins():
     v, reasons, _ = verdict(x(checks=["c", "d"]), {"c": "cex", "d": "unknown"})
     assert v == "unsafe" and reasons == ["counterexample in c"]

@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import dataclasses
+import hashlib
 import json
 import shlex
 import shutil
@@ -13,10 +14,11 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from . import __version__
-from .config import Assumption, Check, Config, Crossing, variant_config, variant_design
+from .channel import bind_channels
+from .config import Assumption, Check, Config, Crossing, TIME_MODELS, variant_config, variant_design
 from .executor import Executor
 from .explain import explain_onechange
-from .frontend import copy_sources, frontend_script
+from .frontend import copy_sources, frontend_script, source_names, stage_includes
 from .jobs import Job, build_job, is_environment, twin_check
 from .model import Verdict, assumption_states, crossing_verdict, model_dict, source_twins
 from .netlist import Netlist
@@ -58,10 +60,12 @@ class RunResult:
     crossings: dict[str, list[Crossing]] = field(default_factory=dict)
     assumptions: dict[str, list[Assumption]] = field(default_factory=dict)
     cell_results: dict[str, RunResult] = field(default_factory=dict)
+    missing_expected: list[tuple[str, str]] = field(default_factory=list)
 
     @property
     def mismatches(self) -> int:
-        return sum(1 for o in self.outcomes if o.ok is False) + sum(1 for v in self.verdicts if v.ok is False)
+        return (sum(o.ok is False for o in self.outcomes) + sum(v.ok is False for v in self.verdicts)
+                + len(self.missing_expected) + sum(r.mismatches for r in self.cell_results.values()))
 
 
 def _q(p: Path | str) -> str:
@@ -72,8 +76,12 @@ def run(cfg: Config, out: Path, executor: Executor, parallel: int = 8,
         only: list[str] | None = None, log=print, reuse_from: Path | None = None) -> RunResult:
     out = out.resolve()
     out.mkdir(parents=True, exist_ok=True)
+    for filename in ("results.json", "cdc_model.json", "provenance.json"):
+        (out / filename).unlink(missing_ok=True)
     if not cfg.checks and not cfg.assumptions and not cfg.crossings and not cfg.options.structural:
         raise FlowError("nothing to run: no checks, assumptions or crossings")
+    if parallel < 1 or not cfg.options.time_models or any(m not in TIME_MODELS for m in cfg.options.time_models):
+        raise FlowError("expected positive parallelism and a nonempty list of supported time models")
 
     cell_verdicts, cell_results = prove_cells(cfg, out, executor, parallel, log)
     if reuse_from is None:
@@ -84,12 +92,23 @@ def run(cfg: Config, out: Path, executor: Executor, parallel: int = 8,
     return result
 
 
+def _cell_status(result: RunResult) -> str:
+    statuses = {v.verdict for v in result.verdicts}
+    if statuses & {"unsafe", "no_scheme"}:
+        return "unsafe"
+    if not statuses or statuses - {"safe", "safe_assuming", "structural"}:
+        return "unresolved"
+    if "structural" in statuses:
+        return "structural"
+    return "safe_assuming" if "safe_assuming" in statuses else "safe"
+
+
 def prove_cells(cfg: Config, out: Path, executor: Executor, parallel: int, log) -> tuple[
         dict[str, tuple[str, list[str]]], dict[str, RunResult]]:
     """T-CELL: every user synchronizer cell ('cells' with prove: true, the default) is
     checked once as a design of its own: clocks and input domains come from its roles,
     crossings inside are found and checked as usual. Returns module -> (verdict, reasons):
-    safe if no crossing inside is unsafe or unresolved. Also returns each cell's full run."""
+    safe only if every internal crossing is proven. Also returns each cell's full run."""
     from .config import parse_config
     res: dict[str, tuple[str, list[str]]] = {}
     runs: dict[str, RunResult] = {}
@@ -113,14 +132,14 @@ def prove_cells(cfg: Config, out: Path, executor: Executor, parallel: int, log) 
         r = run(dataclasses.replace(sub, cells=[]), out / "cells" / c["module"], executor, parallel,
                 log=lambda m: log("       " + m))
         runs[c["module"]] = r
-        bad = [v for v in r.verdicts if v.verdict in ("unsafe", "no_scheme", "unresolved")]
-        if any(v.verdict in ("unsafe", "no_scheme") for v in bad):
-            res[c["module"]] = ("unsafe", [f"cell {c['module']}: {v.crossing} {v.verdict}" for v in bad])
-        elif bad:
-            res[c["module"]] = ("unresolved", [f"cell {c['module']}: {v.crossing} unresolved" for v in bad])
-        else:
-            res[c["module"]] = ("safe", [f"cell {c['module']} proven ({len(r.verdicts)} crossing(s) inside)"])
+        details = [f"cell {c['module']}: {v.crossing} {v.verdict}" for v in r.verdicts]
+        res[c["module"]] = _cell_status(r), details or [f"cell {c['module']}: no internal crossings found"]
     return res, runs
+
+
+def _fingerprint(fe: Path, files: list[str]) -> dict[str, str]:
+    paths = [fe / "frontend.ys", fe / "netlist.json", *(fe.parent / "rtl" / f for f in files)]
+    return {str(p.relative_to(fe.parent)): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
 
 
 def frontend(cfg: Config, out: Path, executor: Executor, log=print) -> dict[str, Netlist]:
@@ -130,27 +149,34 @@ def frontend(cfg: Config, out: Path, executor: Executor, log=print) -> dict[str,
     variants = cfg.variants
     src: dict[str, list[str]] = {}
     for v in variants:
-        d = variant_design(cfg, v)
+        d = stage_includes(variant_design(cfg, v))
         vdir = out / v.name
         src[v.name] = copy_sources(d, vdir / "rtl")
         fe = vdir / "frontend"
         fe.mkdir(parents=True, exist_ok=True)
+        for name in ("rc", "netlist.json", "fingerprint.json", "yosys.log"):
+            (fe / name).unlink(missing_ok=True)
         (fe / "frontend.ys").write_text(
             frontend_script(d, [f"../rtl/{f}" for f in src[v.name]], [c["module"] for c in cfg.cells]),
             encoding="utf-8")
+        src[v.name].extend(d.headers)
     log(f"[1/3] reading the design ({len(variants)} variant(s))")
     executor.sync_up(out)
     cmd = " ; ".join(f"(cd {_q(out / v.name / 'frontend')} && yosys -q -l yosys.log frontend.ys "
                      f"> /dev/null 2>&1; echo $? > rc)" for v in variants)
-    executor.run(cmd, out, timeout=600)
+    execution = executor.run(cmd, out, timeout=600)
     executor.sync_down(out)
+    if execution.returncode:
+        raise FlowError(f"frontend execution failed: {execution.output[-1000:]}")
     netlists: dict[str, Netlist] = {}
     for v in variants:
         fe = out / v.name / "frontend"
-        if not (fe / "netlist.json").exists():
+        if (not (fe / "rc").is_file() or (fe / "rc").read_text().strip() != "0"
+                or not (fe / "netlist.json").is_file()):
             tail = (fe / "yosys.log").read_text(errors="replace")[-2000:] if (fe / "yosys.log").exists() else ""
-            raise FlowError(f"variant '{v.name}': Yosys did not produce a netlist\n{tail}")
+            raise FlowError(f"variant '{v.name}': Yosys did not produce a valid netlist\n{tail}")
         netlists[v.name] = Netlist.load(fe / "netlist.json", cfg.design.top)
+        (fe / "fingerprint.json").write_text(json.dumps(_fingerprint(fe, src[v.name])))
     return netlists
 
 
@@ -161,17 +187,33 @@ def _reuse_frontend(cfg: Config, reference: Path, out: Path, log=print) -> dict[
     log(f"[1/3] reusing the design netlist ({len(cfg.variants)} variant(s))")
     netlists = {}
     for v in cfg.variants:
-        d = variant_design(cfg, v)
-        src = copy_sources(d, out / v.name / "rtl")
+        try:
+            d = stage_includes(variant_design(cfg, v), reuse=True)
+        except ValueError as exc:
+            raise FlowError(str(exc)) from exc
+        src = _src_order(cfg, v)
         fe = out / v.name / "frontend"
         fe.mkdir(parents=True, exist_ok=True)
         ref = reference / v.name / "frontend"
         expected = frontend_script(d, [f"../rtl/{f}" for f in src], [c["module"] for c in cfg.cells])
-        (fe / "frontend.ys").write_text(expected, encoding="utf-8")
         if not (ref / "frontend.ys").exists() or (ref / "frontend.ys").read_text() != expected:
             raise FlowError(f"variant '{v.name}': reused netlist does not match the design")
+        if not (ref / "fingerprint.json").is_file():
+            raise FlowError(f"variant '{v.name}': missing frontend fingerprint")
+        fingerprint = json.loads((ref / "fingerprint.json").read_text())
+        dependencies = [*src, *d.headers]
+        if (any(not (ref.parent / "rtl" / f).is_file() for f in dependencies)
+                or fingerprint != _fingerprint(ref, dependencies) or any(
+                hashlib.sha256(path.read_bytes()).hexdigest() != fingerprint[f"rtl/{name}"]
+                for name, path in zip(dependencies, [*d.files, *d.headers.values()], strict=True))):
+            raise FlowError(f"variant '{v.name}': changed RTL or netlist, cannot reuse frontend")
+        copy_sources(d, out / v.name / "rtl")
+        (fe / "frontend.ys").write_text(expected, encoding="utf-8")
         if ref.resolve() != fe.resolve():
             shutil.copy2(ref / "netlist.json", fe / "netlist.json")
+        if _fingerprint(fe, dependencies) != fingerprint:
+            raise FlowError("frontend changed during reuse")
+        (fe / "fingerprint.json").write_text(json.dumps(fingerprint))
         netlists[v.name] = Netlist.load(fe / "netlist.json", cfg.design.top)
     return netlists
 
@@ -186,17 +228,28 @@ def _run_after_frontend(cfg: Config, out: Path, executor: Executor, parallel: in
 
     # 2. Structural analysis, then jobs: checks (with assumptions) and twins.
     structures, crossings_v, checks_v, assumptions_v = structural(cfg, out, variants, only)
+    if only:
+        missing = set(only) - {c.name for checks in checks_v.values() for c in checks}
+        if missing:
+            raise FlowError(f"requested checks not found: {sorted(missing)}")
     for v in variants:
         known = {c.name for c in checks_v[v.name]} | {x.name for x in crossings_v[v.name]} \
             | {a.name for a in assumptions_v[v.name]}
         for k in v.expect:
-            if k not in known:
+            if k not in known and v.expect[k] != "absent" and not only:
                 log(f"warning: variant '{v.name}' expects '{k}', which is neither a check, "
                     f"an assumption nor a found crossing")
     jobs: list[tuple[str, Job]] = []
     environment: dict[str, set[str]] = {}
     for v in variants:
-        d = variant_design(cfg, v)
+        d = stage_includes(variant_design(cfg, v))
+        if d.headers or any(a.startswith("-I") for a in d.slang_args):
+            fe = out / v.name / "frontend"
+            recorded = json.loads((fe / "fingerprint.json").read_text())
+            script = frontend_script(d, [f"../rtl/{f}" for f in src[v.name]], [c["module"] for c in cfg.cells])
+            if (script != (fe / "frontend.ys").read_text()
+                    or _fingerprint(fe, [*src[v.name], *d.headers]) != recorded):
+                raise FlowError("staged headers changed after frontend")
         nl = netlists[v.name]
         checks = checks_v[v.name]
         assumptions = assumptions_v[v.name]
@@ -217,26 +270,43 @@ def _run_after_frontend(cfg: Config, out: Path, executor: Executor, parallel: in
                 continue
             jobs.append((v.name, build_job(variant_config(cfg, v), d, nl, twin_check(a), src[v.name], jdir / a.name,
                                            "../../rtl", env, twin_of=a.name)))
-    script = ["#!/usr/bin/env bash", "# Generated by open-formal-cdc: run all jobs", "cd \"$(dirname \"$0\")\"",
-              "ls -d */jobs/*/ | xargs -P " + str(parallel) +
-              " -I{} bash -c 'cd {} && rm -rf job_* && sby -f -j 2 job.sby > sby.log 2>&1; true'"]
+    paths = [job.dir.relative_to(out) for _, job in jobs]
+    if len(paths) != len(set(paths)):
+        raise FlowError("duplicate job directory: check and assumption names must be unique")
+    for _, job in jobs:
+        for model in job.time_models:
+            for task in ("prove", "cover", "witness"):
+                (job.dir / f"job_{model}_{task}" / "status").unlink(missing_ok=True)
+    script = ["#!/usr/bin/env bash", 'cd "$(dirname "$0")" || exit 1']
+    if jobs:
+        launch = 'cd "$1" || exit 1; sby -f -j 2 job.sby > sby.log 2>&1; true'
+        script.append("printf '%s\\0' " + " ".join(_q(p) for p in paths)
+                      + f" | xargs -0 -r -P {parallel} -n 1 bash -c {_q(launch)} _")
     (out / "run_all.sh").write_text("\n".join(script) + "\n", encoding="utf-8")
     (out / "run_all.sh").chmod(0o755)
     log(f"[2/3] running SBY: {len(jobs)} job(s), {len(cfg.options.time_models)} time model(s)")
     t0 = time.time()
     if jobs:
         executor.sync_up(out)
-        budget = cfg.options.timeout * 2 * max(1, len(jobs)) // max(1, parallel) + 600
+        rounds = (len(jobs) + parallel - 1) // parallel
+        tasks = max(len(j.time_models) * (2 + int(j.witness_bmc)) for _, j in jobs)
+        budget = max(variant_config(cfg, v).options.timeout for v in variants) * tasks * rounds + 600
         r = executor.run("./run_all.sh", out, timeout=budget)
         executor.sync_down(out)
-        if r.returncode not in (0, 123):
-            log(r.output[-2000:])
+        if r.returncode:
+            raise FlowError(f"job execution failed ({r.returncode}): {r.output[-2000:]}")
 
     # 3. Outcomes, assumption states, crossing verdicts.
     outcomes = []
     vexp = {v.name: v.expect for v in variants}
     for vname, job in jobs:
-        res = job_results(job.dir, job.time_models)
+        sampled = any("q" in point for point in job.check.params.get("msi") or [])
+        required = job.instance.covers if sampled or job.check.template in (
+            "en_stable", "gray", "hs_req", "toggle_consumed", "consume_valid", "ring_step",
+            "fifo", "rv_hold", "rv_repeat") else ()
+        res = job_results(job.dir, job.time_models, required, proof_cutpoints=job.proof_cutpoints,
+                          guided_cover=job.guided_cover,
+                          witness_asserts=job.instance.asserts if job.witness_bmc else ())
         if job.check.template == "onechange":
             for m in res:
                 if m.status == "cex" and m.trace:
@@ -259,20 +329,34 @@ def _run_after_frontend(cfg: Config, out: Path, executor: Executor, parallel: in
         st = assumption_states(assumptions_v[v.name], environment[v.name], twin_status)
         states[v.name] = st
         advisory = {c.name for c in checks_v[v.name] if c.params.get("role") == "convergence"}
+        stability = {c.name for c in checks_v[v.name] if c.template == "en_stable"}
+        rings = {c.name for c in checks_v[v.name] if c.template == "ring_step"}
         cell_of = {y.name: y.cell_type for y in (structures[v.name].crossings if v.name in structures else [])
                    if y.cell_type}
         for x in crossings_v[v.name]:
             twins = source_twins(x, assumptions_v[v.name], st)
             verdict, reasons, deps = crossing_verdict(x, check_status, check_assumes, st, twin_assumes,
-                                                      advisory, static_twins=twins)
+                                                      advisory, static_twins=twins, stability=stability,
+                                                      rings=rings)
             ct = cell_of.get(x.name)
             if ct and cell_verdicts and ct in cell_verdicts and x.scheme == "user_cell":
                 cv, creasons = cell_verdicts[ct]
-                verdict, reasons = (cv, creasons) if verdict in ("structural", "safe") else (verdict, reasons + creasons)
+                if verdict in ("structural", "safe") or cv == "unsafe" or (
+                        verdict == "safe_assuming" and cv in ("unresolved", "structural")):
+                    verdict = cv
+                reasons = reasons + creasons
+            expected = vexp[v.name].get(x.name)
+            if only and verdict == "unresolved" and any(c not in only for c in x.checks):
+                # Full-run expectations cannot be scored against a partial proof.
+                expected = None
             verdicts.append(Verdict(v.name, x.name, x.scheme, verdict, reasons, deps,
-                                    vexp[v.name].get(x.name), static_twins=twins))
+                                    expected, static_twins=twins))
     log(f"[3/3] done in {time.time() - t0:.0f} s")
     result = RunResult(outcomes, verdicts, states, structures, crossings_v, assumptions_v, cell_results or {})
+    if not only:
+        seen = {(o.variant, o.check) for o in outcomes} | {(v.variant, v.crossing) for v in verdicts}
+        result.missing_expected = [(v.name, k) for v in variants for k, expected in v.expect.items()
+                                   if (v.name, k) not in seen and expected != "absent"]
     write_json(cfg, result, out)
     return result
 
@@ -281,6 +365,8 @@ def write_json(cfg: Config, result: RunResult, out: Path) -> None:
     data = {
         "tool": "open-formal-cdc", "version": __version__, "config": str(cfg.path),
         "time_models": cfg.options.time_models,
+        "missing_expected": result.missing_expected,
+        "expected_absent": [[v.name, k] for v in cfg.variants for k, e in v.expect.items() if e == "absent"],
         "results": [
             {"variant": o.variant, "check": o.check, "kind": o.kind, "template": o.template,
              "status": o.status, "expect": o.expect, "ok": o.ok, "assumes": o.assumes,
@@ -310,10 +396,7 @@ def write_json(cfg: Config, result: RunResult, out: Path) -> None:
 
 def _src_order(cfg: Config, v) -> list[str]:
     """File names given to the sources by copy_sources (same order and renaming)."""
-    names: list[str] = []
-    for i, f in enumerate(variant_design(cfg, v).files):
-        names.append(f.name if f.name not in names else f"{i}_{f.name}")
-    return names
+    return source_names(variant_design(cfg, v))
 
 
 def structural(cfg: Config, out: Path, variants, only: list[str] | None = None):
@@ -333,9 +416,15 @@ def structural(cfg: Config, out: Path, variants, only: list[str] | None = None):
         if vcfg.options.structural:
             data = json.loads((out / v.name / "frontend" / "netlist.json").read_text())
             graph = Graph.from_json(data, cfg.design.top)
-            st = analyze(graph, cfg.clocks, cfg.inputs,
-                         {r.port for r in cfg.resets}, cfg.clock_domains or None, cfg.outputs or None,
-                         {c["module"]: cell_spec_from_config(c) for c in cfg.cells} or None)
+            inputs = (graph, cfg.clocks, cfg.inputs, {r.port for r in cfg.resets},
+                      cfg.clock_domains or None, cfg.outputs or None,
+                      {c["module"]: cell_spec_from_config(c) for c in cfg.cells} or None)
+            st = analyze(*inputs,
+                         functional_capture=vcfg.options.functional_capture,
+                         select_paths=vcfg.options.indexed_capture.get("select_paths", False),
+                         ring_checks=vcfg.options.ring_checks,
+                         reload_checks=vcfg.options.reload_checks,
+                         toggle_checks=vcfg.options.toggle_checks)
             structures[v.name] = st
             (out / v.name / "structure.json").write_text(
                 json.dumps(asdict(st), ensure_ascii=False, indent=2), encoding="utf-8")
@@ -348,7 +437,12 @@ def structural(cfg: Config, out: Path, variants, only: list[str] | None = None):
                                                vcfg.options.m5_group, events=events,
                                                fifo_checks=not any(c.template == "fifo" for c in checks))
             if vcfg.options.provenance:
-                base_x, base_c, base_a = to_config(st, clock_names)
+                baseline = st
+                if vcfg.options.reload_checks:
+                    # Reclassify without the optional decoder to identify the
+                    # actual default proposals, even for other mux schemes.
+                    baseline = analyze(*inputs)
+                base_x, base_c, base_a = to_config(baseline, clock_names)
                 rtl_attributes = {x.name: {"src": sorted(graph.marks(x.src)),
                                            "dst": sorted(graph.marks(x.dst))}
                                   for x in list(st.crossings) + list(st.reset_crossings)}
@@ -360,6 +454,11 @@ def structural(cfg: Config, out: Path, variants, only: list[str] | None = None):
             crossings += [x for x in auto_x if (x.src.signal, x.dst.signal) not in have]
             names = {c.name for c in checks}
             checks += [c for c in auto_c if c.name not in names]
+        if any(c.params.get("bind_paths", False) is not False for c in checks):
+            if not vcfg.options.structural:
+                raise FlowError("bind_paths requires structural analysis")
+            crossings = bind_channels(data["modules"][cfg.design.top], {c.name: c.port for c in cfg.clocks},
+                                      crossings, checks)
         if only:
             checks = [c for c in checks if c.name in only]
         if vcfg.options.structural and vcfg.options.provenance:

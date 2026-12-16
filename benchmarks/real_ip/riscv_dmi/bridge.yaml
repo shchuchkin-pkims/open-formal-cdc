@@ -1,0 +1,67 @@
+# Two independent single-entry channels. Joint startup, no later clear.
+design:
+  top: dmi_cdc
+  filelist: rtl.f
+  exclude: [dmi_jtag.sv, dmi_jtag_tap.sv]
+clocks:
+  - {name: a, port: tck_i}
+  - {name: b, port: clk_i}
+resets:
+  - {port: trst_ni, active: low, clock: a}
+  - {port: rst_ni, active: low, clock: b}
+inputs:
+  - {port: jtag_dmi_cdc_clear_i, clock: a}
+  - {port: jtag_dmi_req_i, clock: a}
+  - {port: jtag_dmi_valid_i, clock: a}
+  - {port: jtag_dmi_ready_i, clock: a}
+  - {port: core_dmi_ready_i, clock: b}
+  - {port: core_dmi_resp_i, clock: b}
+  - {port: core_dmi_valid_i, clock: b}
+assumptions:
+  - {name: no_clear, kind: constant, signal: jtag_dmi_cdc_clear_i, value: 0}
+checks:
+  - name: req_data
+    template: fifo
+    depth: 1
+    single_slot: true
+    bind_paths: true
+    wr_clock: a
+    wr_en: jtag_dmi_valid_i
+    wr_ready: jtag_dmi_ready_o
+    wr_data: jtag_dmi_req_i
+    rd_clock: b
+    rd_en: core_dmi_ready_i
+    rd_valid: core_dmi_valid_o
+    rd_data: core_dmi_req_o
+  - name: resp_data
+    template: fifo
+    depth: 1
+    single_slot: true
+    bind_paths: true
+    wr_clock: b
+    wr_en: core_dmi_valid_i
+    wr_ready: core_dmi_ready_o
+    wr_data: core_dmi_resp_i
+    rd_clock: a
+    rd_en: jtag_dmi_ready_i
+    rd_valid: jtag_dmi_valid_o
+    rd_data: jtag_dmi_resp_o
+  - name: req_hold
+    template: rv_hold
+    clock: b
+    valid: core_dmi_valid_o
+    ready: core_dmi_ready_i
+    data: core_dmi_req_o
+  - name: resp_hold
+    template: rv_hold
+    clock: a
+    valid: jtag_dmi_valid_o
+    ready: jtag_dmi_ready_i
+    data: jtag_dmi_resp_o
+options:
+  provenance: true
+  time_models: [ticks, clk2ff]
+  timeout: 360
+  cover_depth: 180
+  prove_engine: aiger rIC3
+  cover_engine: smtbmc boolector

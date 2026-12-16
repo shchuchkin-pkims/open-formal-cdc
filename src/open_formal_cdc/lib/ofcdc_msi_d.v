@@ -7,7 +7,8 @@ module ofcdc_msi_d #(parameter W = 1, parameter TICKS = 0) (
   input          msi_en,
   input  [W-1:0] d,
   output [W-1:0] d_seen,
-  output         msi_alt
+  output         msi_alt,
+  output         msi_mixed  // Neither endpoint of this sampling window
 );
   reg [W-1:0] d_q, d_qq;
   always @($global_clock) begin d_q <= d; d_qq <= d_q; end
@@ -17,4 +18,5 @@ module ofcdc_msi_d #(parameter W = 1, parameter TICKS = 0) (
   wire [W-1:0] pick  = $anyseq;                             // independent choice per bit
   assign d_seen  = msi_en ? ((pick & d_old) | (~pick & d)) : d;
   assign msi_alt = |(d_seen ^ d);
+  assign msi_mixed = msi_alt && ( d_seen != d_old );
 endmodule

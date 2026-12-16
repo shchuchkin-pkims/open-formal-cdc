@@ -1,0 +1,13 @@
+case,rtl_sha256,load_identity,opt_dff_en_bits,standard,extended,jasper_datapath_stable,jasper_violations,opencdc_errors
+base,7561fed2e4434f88118aa43e15ded2f1f6963b117a5480c11bb47ed17916c84c,1,8,safe,safe,proven,-,4
+mux_msb,3ed6b2ada968ae25c09c5c4f036942a792e84eebb3b831a8ce91d0f3fb466fea,1,8,unsafe,unsafe,cex,datapath_stable,4
+sop,a9226bae82facb864940a502950b41a2a91cfb5efc84d2ee0947eefb2923fecd,1,0,no_scheme,safe,-,"cdc_pair_logic,convergence_check,no_scheme",4
+sop_msb,e7049580f3532b6d4d38d6c08ade25055aff260084d82aeccb0daa4bd401c40a,1,0,no_scheme,unsafe,-,"cdc_pair_logic,convergence_check,no_scheme",4
+xor,7e59b41fb06de0bd51b5e1c733bd19039b6edf647c5ec71903a20cad9ad9dfb8,1,0,no_scheme,safe,-,"cdc_pair_logic,convergence_check,no_scheme",4
+xor_msb,d02c06df2694a197b6f8e19cb7194d901b42d5b8b39d0f6396ab5fc25842770a,1,0,no_scheme,unsafe,-,"cdc_pair_logic,convergence_check,no_scheme",4
+demorgan,e4ceb345cc241f985fd5982efb03e50c9071b0fb5393a4ca125e3f4604fc4551,1,0,no_scheme,safe,-,"cdc_pair_logic,convergence_check,no_scheme",4
+demorgan_msb,c4c8939380272fd6b8f21ff7b07560f1150c86b08ac93d0d0d554dce8fc7af95,1,0,no_scheme,unsafe,-,"cdc_pair_logic,convergence_check,no_scheme",4
+early,30852d59ba4b856d257492da582349d30f6e91830f2cac23835508a7aca44e1d,1,8,unsafe,unsafe,cex,"data_stable,data_stable_pulse,datapath_stable,input_pulse_single_cycle,output_pulse_single_cycle",4
+split,1ae9dc77290a8d2189b90293f2a60f479fef6f99cc0a009b2e0b2665b855db88,0,0,no_scheme,no_scheme,-,"cdc_pair_logic,convergence_check,no_scheme",4
+swap,62b45da13d7be4d675cbb991748dcb307e740112466fce9c5062108997ab2c91,0,0,no_scheme,no_scheme,-,"cdc_pair_logic,convergence_check,no_scheme",4
+bypass,cba70837767af8850c173b5dac35505d33c3491f8b2fda4fd09c5709876954da,0,8,no_scheme,no_scheme,-,"cdc_pair_fanout,cdc_pair_logic,convergence_check,glitch_check,no_scheme,no_scheme,reconvergence_check",4

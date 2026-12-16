@@ -25,4 +25,4 @@ variants:
     expect: {m5_q: proven}
   three:
     params: {STAGES: 3}
-    expect: {m5_sync_q_1: proven}
+    expect: {m5_q: absent, m5_sync_q_1: proven}

@@ -9,6 +9,8 @@ Steps (docs/architecture.md, 4.3):
 3. scheme of every crossing:
    - mux_enable: destination loads the source data under an enable (recirculating mux
      or flip-flop enable); the enable is reported (Kebaili en_d);
+   - mux_select: indexed source competes with local data, without feedback;
+   - mux_reload: local load, hold or advance with a remote limit;
    - ndff / ndff_bus: direct source, chain of >= 2 same-domain flops with single fanout;
      logic before the first stage is reported (glitch candidate);
    - none: anything else;
@@ -28,7 +30,9 @@ from dataclasses import dataclass, field
 
 from ..config import Assumption, Check, Clock, Crossing, Endpoint, Input
 from .cells import KNOWN_CELLS, CellSpec
+from .capture import common_guard, Refuted, Unsupported
 from .fifo import Fifo, recognize_fifos
+from .reload import obligations as reload_obligations, recognize_reload
 from .graph import ASYNC_RESET_PORTS, INV_TYPES, PASS_TYPES, SYNC_RESET_PORTS, Bit, Cell, Graph
 
 LATCH_TYPES = {"$dlatch", "$adlatch", "$dlatchsr", "$_DLATCH_P_", "$_DLATCH_N_"}
@@ -65,6 +69,9 @@ class StructCrossing:
     enable: str | None = None
     enable_active: str = "high"
     enable_terms: list[dict[str, str]] = field(default_factory=list)
+    enable_table: dict | None = None
+    enable_sources: list[str] = field(default_factory=list)
+    toggle: dict | None = None
     logic: str = "direct"                # direct | inverter | combo
     src_kind: str = "ff"
     src_width: int = 1                   # width of the source register, not only used bits
@@ -88,6 +95,8 @@ class StructCrossing:
     dst_valid_active: str = "high"
     word_select: str | None = None
     word_index: int | None = None
+    ring: dict | None = None
+    reload: dict | None = None
 
 
 @dataclass
@@ -239,6 +248,11 @@ class Analyzer:
                  clock_domain: dict[str, str] | None = None, outputs: dict[str, str] | None = None,
                  cells: dict[str, CellSpec] | None = None):
         self.g = g
+        self.functional_capture = False
+        self.select_paths = False
+        self.ring_checks = False
+        self.reload_checks = False
+        self.toggle_checks = False
         self.clock_of_port = {c.port: c.name for c in clocks}
         # clock name -> domain; clocks of one synchronous group share a domain
         self.clock_domain = {c.name: c.name for c in clocks}
@@ -441,6 +455,13 @@ class Analyzer:
             if c.type in ("$mux", "$_MUX_"):
                 res += [("S", 0, c.conns["S"][0])]
             return res
+        if out_port == "Y" and c.type == "$bmux":
+            # Packed words share a selector, not their data bit positions.
+            width = len(c.conns["Y"])
+            data, select = c.conns["A"], c.conns["S"]
+            if width and len(data) == width << len(select):
+                return ([("A", j, data[j]) for j in range(i, len(data), width)]
+                        + [("S", j, b) for j, b in enumerate(select)])
         if out_port == "Y" and c.type in ("$add", "$sub", "$neg"):
             return opnd("A", i) + opnd("B", i)
         return c.inputs()
@@ -710,6 +731,8 @@ class Analyzer:
         crossings = [x for x in crossings if x.scheme != "reset_domain"]
         crossings += self._output_crossings()
         crossings += self._cell_crossings()
+        if self.toggle_checks:
+            self._toggle_receivers(crossings)
         crossings.sort(key=lambda x: (x.dst_domain, x.dst, x.src))
         reset_crossings.sort(key=lambda x: (x.dst_domain, x.dst, x.src))
         conv = self._convergence(crossings)
@@ -743,32 +766,100 @@ class Analyzer:
                          self._m5_targets(crossings), generated=sorted(self.generated),
                          fifos=fifos, fifo_rejections=fifo_rejections)
 
+    def _toggle_receivers(self, crossings: list[StructCrossing]) -> None:
+        """Find a toggling source and the exact XOR detector at word capture."""
+        plain = {"$dff", "$adff", "$aldff"}
+        regs = {self.g.ff_signal(c): c for c in self.g.ffs() if c.type in plain}
+        candidates = {}
+        for rq in crossings:
+            if (rq.scheme != "ndff" or rq.logic != "direct" or rq.src_width != 1
+                    or len(rq.stages) < 2 or rq.src not in regs or not rq.src_clock):
+                continue
+            src = regs[rq.src]
+            sync = regs.get(rq.stages[-1])
+            if not sync or len(sync.conns["Q"]) != 1:
+                continue
+            select, _, toggled = self._enable(src, 0)
+            inv = self.g.drv_cell(toggled)
+            if (not isinstance(select, int) or not inv or inv.type not in ("$not", "$logic_not")
+                    or inv.conns["A"] != src.conns["Q"]):
+                continue
+            candidates[sync.conns["Q"][0]] = rq
+        for x in crossings:
+            if (x.scheme != "mux_enable" or not x.enable or x.enable_active != "high"
+                    or x.enable_terms or x.word_select or x.logic != "direct" or x.dst not in regs):
+                continue
+            dst = regs[x.dst]
+            if x.bits != [(i, i) for i in range(x.src_width)] or len(dst.conns["Q"]) != x.src_width:
+                continue
+            en, _, _ = self._enable(dst, 0)
+            cmp = self.g.drv_cell(en)
+            if (not cmp or cmp.type not in ("$xor", "$ne") or
+                    any(len(cmp.conns[k]) != 1 for k in ("A", "B", "Y"))):
+                continue
+            a, b = cmp.conns["A"][0], cmp.conns["B"][0]
+            for bit, delayed in ((a, b), (b, a)):
+                rq, shadow = candidates.get(bit), self.g.drv_cell(delayed)
+                if (not rq or not shadow or shadow.type not in plain or shadow.conns["D"] != [bit]
+                        or shadow.conns["CLK"] != dst.conns["CLK"] or self._reset_net(shadow) != self._reset_net(dst)
+                        or (rq.src_clock, rq.dst_clock) != (x.src_clock, x.dst_clock)):
+                    continue
+                x.toggle = dict(req=rq.src, consumed=self.g.ff_signal(shadow), clock=rq.src_clock,
+                                request_path=rq.name)
+                x.notes.append("toggle capture: check previous consumption independently of ACK")
+
     def _handshakes(self, crossings: list[StructCrossing]) -> list[dict]:
         """Request/acknowledge pairs: a single-bit synchronized crossing s->d (request) and
         one d->s (acknowledge) whose source depends on the request synchronizer output.
         Data crossings captured under an enable derived from the request belong to it."""
         out = []
+        delayed = set()
+        regs = {self.g.ff_signal(c): c for c in self.g.ffs()}
         singles = [x for x in crossings if x.scheme == "ndff" and x.stages and x.src_kind == "ff"
                    and x.logic in ("direct", "inverter")]
         for rq in singles:
             for ak in singles:
                 if ak is rq or ak.src_domain != rq.dst_domain or ak.dst_domain != rq.src_domain:
                     continue
-                ack_cell = next((c for c in self.g.ffs() if self.g.ff_signal(c) == ak.src), None)
+                ack_cell = regs.get(ak.src)
                 if ack_cell is None:
                     continue
                 cone = {s.signal for b in ack_cell.conns.get("D", []) for s, _, _ in self.cone(b)}
                 en, _, _ = self._enable(ack_cell, 0)
                 if isinstance(en, int):
                     cone |= {s.signal for s, _, _ in self.cone(en)}
-                if not set(rq.stages[1:]) & cone:
-                    continue
+                direct = bool(set(rq.stages[1:]) & cone)
                 # the initiator reacts to the acknowledge: the next request depends on the
                 # synchronized acknowledge (directly or through one more flop of its domain)
                 if not self._reaches(rq.src, set(ak.stages[1:]), depth=2):
                     continue
+                # Independent channels may share both domains. Only the request
+                # feeding this capture predicate can justify a protocol edge.
+                outputs = set(rq.stages[1:])
+                if rq.packed_output:
+                    outputs.add(rq.packed_output)
                 data = [x.name for x in crossings if x.scheme == "mux_enable" and x.src_domain == rq.src_domain
-                        and x.dst_domain == rq.dst_domain]
+                        and x.dst_domain == rq.dst_domain and outputs.intersection(x.enable_sources)]
+                if not direct:
+                    # A stalled receiver can acknowledge the presented phase
+                    # one register after synchronization. Require that exact
+                    # delay and both phases in the same word's capture cone.
+                    last = rq.stages[-1]
+                    sync = regs.get(last)
+                    if not data or not sync or rq.logic != "direct" or len(sync.conns["Q"]) != 1:
+                        continue
+                    shadows = {n for n in cone if (ff := regs.get(n))
+                               and ff.type in ("$dff", "$adff", "$aldff")
+                               and ff.conns["D"] == sync.conns["Q"]
+                               and ff.conns["CLK"] == sync.conns["CLK"] == ack_cell.conns["CLK"]
+                               and ff.params.get("CLK_POLARITY") == sync.params.get("CLK_POLARITY")
+                               == ack_cell.params.get("CLK_POLARITY")
+                               and self._reset_net(ff) == self._reset_net(sync)}
+                    data = [x.name for x in crossings if x.name in data and last in x.enable_sources
+                            and shadows.intersection(x.enable_sources)]
+                    if not data:
+                        continue
+                    delayed.add((rq.name, ak.name))
                 out.append({"req": rq.src, "ack": ak.packed_output or ak.stages[-1],
                             "req_crossing": rq.name,
                             "ack_crossing": ak.name, "data": data, "src_clock": rq.src_clock,
@@ -780,8 +871,13 @@ class Analyzer:
         for h in out:
             rev = next((o for o in out if o["req_crossing"] == h["ack_crossing"]
                         and o["ack_crossing"] == h["req_crossing"]), None)
-            if rev is not None and not (h["req_inputs"] and not h["ack_inputs"]):
-                continue
+            if rev is not None:
+                pair = (h["req_crossing"], h["ack_crossing"])
+                if pair in delayed or pair[::-1] in delayed:
+                    if pair not in delayed or rev["data"]:
+                        continue
+                elif not (h["req_inputs"] and not h["ack_inputs"]):
+                    continue
             keep.append(h)
         return keep
 
@@ -1321,9 +1417,11 @@ class Analyzer:
         loads = [self._enable(dst, i) for i in range(len(word))]
         if any((bit, pol) != (enable, polarity) for bit, pol, _ in loads):
             return
-        data = [bit for _, _, bit in loads]
+        self._qualify_word(x, word, [bit for _, _, bit in loads])
+
+    def _qualify_word(self, x: StructCrossing, word: list[Bit], data: list[Bit]) -> None:
         mux = self.g.drv_cell(data[0])
-        if not mux or mux.type != "$bmux" or mux.conns["Y"] != data:
+        if not mux or mux.type != "$bmux" or mux.conns["Y"] != data or len(data) != len(word):
             return
         inputs, select = mux.conns["A"], mux.conns["S"]
         if not select or len(inputs) != len(word) * (1 << len(select)):
@@ -1341,6 +1439,114 @@ class Analyzer:
         if signal:
             x.word_select = signal
             x.word_index = locations[0] // len(word)
+
+    def _local_branch(self, bits: list[Bit], domain: str) -> bool:
+        """Require known local leaves, including ports normally omitted by cone()."""
+        pending = list(bits)
+        seen = set()
+        while pending:
+            bit = pending.pop()
+            if not isinstance(bit, int) or bit in seen:
+                continue
+            seen.add(bit)
+            driver = self.g.driver.get(bit)
+            if not driver:
+                return False
+            if driver.kind == "port":
+                if self.input_domain.get(driver.name) != domain:
+                    return False
+                continue
+            cell = self.g.cells[driver.name]
+            if cell.is_ff:
+                if self.domain(cell) != domain:
+                    return False
+                continue
+            inputs = cell.inputs()
+            if (not inputs or not cell.type.startswith("$") or cell.type.startswith("$mem")
+                    or cell.type in LATCH_TYPES):
+                return False
+            pending.extend(b for _, _, b in inputs)
+        return True
+
+    def _indexed_branch(self, x: StructCrossing, src: Cell, dst: Cell) -> bool:
+        """An indexed word competes with a local value, without a hold path."""
+        word, d = src.conns["Q"], dst.conns["D"]
+        if (dst.type not in ("$dff", "$adff", "$aldff") or not word or len(d) != len(word)
+                or x.bits != [(i, i) for i in range(len(word))]
+                or int(str(dst.params.get("CLK_POLARITY", "1")), 2) != 1):
+            return False
+        mux = self.g.drv_cell(d[0])
+        if not mux or mux.type != "$mux" or mux.conns["Y"] != d:
+            return False
+        select = mux.conns["S"]
+        if (len(select) != 1 or not isinstance(select[0], int)
+                or not self._local_branch(select, x.dst_domain)):
+            return False
+        enable = self.g.net_signal(select)
+        if not enable:
+            return False
+        terms = []
+        for pin in ("ALOAD", "ARST"):
+            if pin not in dst.conns:
+                continue
+            reset = dst.conns[pin]
+            if (len(reset) != 1 or not isinstance(reset[0], int)
+                    or (pin == "ALOAD" and any(b not in ("0", "1") for b in dst.conns["AD"]))):
+                return False
+            driver = self.g.driver.get(reset[0])
+            name = driver.name if driver and driver.kind == "port" else self.g.net_signal(reset)
+            if not name or (name not in self.reset_ports and not self._local_branch(reset, x.dst_domain)):
+                return False
+            high = int(str(dst.params.get(f"{pin}_POLARITY", "1")), 2)
+            terms.append(dict(signal=name, active="low" if high else "high"))
+        for arm, other, polarity in (("A", "B", "low"), ("B", "A", "high")):
+            alternate = mux.conns[other]
+            if (len(alternate) != len(d) or set(alternate).intersection(dst.conns["Q"])
+                    or not self._local_branch(alternate, x.dst_domain)):
+                continue
+            if len(mux.conns[arm]) != len(d):
+                continue
+            self._qualify_word(x, word, mux.conns[arm])
+            if x.word_select is not None:
+                x.scheme = "mux_select"
+                x.enable, x.enable_active, x.enable_terms = enable, polarity, terms
+                x.notes.append("indexed input selected instead of local data; consumption is not implied")
+                return True
+        return False
+
+    def _two_hot_ring(self, src: Cell, dst: Cell) -> dict | None:
+        """Recognize an exact left rotation of two adjacent ones with hold."""
+        q = src.conns["Q"]
+        if (len(q) < 4 or len(set(q)) != len(q) or dst.conns["D"] != q
+                or src.type not in ("$aldff", "$adff")
+                or int(str(src.params.get("CLK_POLARITY", "1")), 2) != 1):
+            return None
+        port = "ALOAD" if src.type == "$aldff" else "ARST"
+        reset = src.conns[port]
+        driver = self.g.driver.get(reset[0])
+        if (len(reset) != 1 or not driver or driver.kind != "port" or driver.name not in self.reset_ports):
+            return None
+        seed = ("".join(reversed(src.conns["AD"])) if port == "ALOAD"
+                and all(b in ("0", "1") for b in src.conns["AD"])
+                else str(src.params.get("ARST_VALUE", "")))
+        if (len(seed) != len(q) or set(seed) - {"0", "1"} or seed.count("1") != 2
+                or "11" not in seed + seed[0]):
+            return None
+        d = src.conns["D"]
+        mux = self.g.drv_cell(d[0])
+        if not mux or mux.type != "$mux" or mux.conns["Y"] != d:
+            return None
+        pins = mux.conns
+        if len(pins["S"]) != 1 or not isinstance(pins["S"][0], int):
+            return None
+        advance = self.g.net_signal(pins["S"])
+        if not advance or advance.startswith("$"):
+            return None
+        for hold, step, active in (("A", "B", "high"), ("B", "A", "low")):
+            if pins[hold] == q and pins[step] == q[-1:] + q[:-1]:
+                return dict(advance=advance, advance_active=active, reset=driver.name,
+                            reset_active="high" if int(str(src.params.get(port + "_POLARITY", "1")), 2) else "low")
+        return None
 
     def _classify(self, g: dict) -> StructCrossing:
         src: Source = g["src"]
@@ -1402,6 +1608,37 @@ class Analyzer:
         if "cdc_handshake" in marks:
             x.scheme = "handshake"
             x.notes.append("declared handshake capture (cdc_handshake)")
+        if (self.reload_checks and x.scheme == "none" and src.kind == "ff"
+                and src_cell and logic == "combo"):
+            x.reload = recognize_reload(self, x, src_cell, c)
+            if x.reload:
+                x.scheme = "mux_reload"
+                x.dst_valid = None
+                x.notes.append("conditional reload: check both the data and the remote limit")
+                return x
+        if (self.select_paths and x.scheme == "none" and not g["en"] and src.kind == "ff"
+                and src_cell and logic == "combo" and self._indexed_branch(x, src_cell, c)):
+            return x
+        if (self.functional_capture and x.scheme == "none" and src_cell and src_width > 1
+                and len(c.conns["Q"]) == src_width and x.bits == [(i, i) for i in range(src_width)]
+                and not g["en_cross"] and (len(g["en"]) != 1 or logic == "combo")):
+            try:
+                table = common_guard(self, src_cell, c)
+            except Refuted as exc:
+                x.notes.append(f"common load/hold identity refuted: {exc}")
+                if g["en"]:
+                    x.scheme = "mux_enable"
+                    x.dst_valid = None
+                    return x
+            except Unsupported as exc:
+                x.notes.append(f"functional capture unsupported: {exc}")
+            else:
+                x.scheme = "mux_enable"
+                x.enable_table = table
+                x.enable_sources = table["controls"]
+                x.dst_valid = None
+                x.notes.append("common load/hold identity verified on all bit cofactors")
+                return x
         if len(g["en"]) == 1 and not g["en_cross"]:
             (en_bit, pol), = g["en"]
             x.scheme = "mux_enable" if x.scheme == "none" else x.scheme
@@ -1417,6 +1654,7 @@ class Analyzer:
             x.enable_active = pol
             if src.kind == "ff" and src_cell and logic == "combo":
                 self._selected_word(x, src_cell, c, en_bit, pol)
+            x.enable_sources = sorted({s.signal for term, _ in terms for s, _, _ in self.cone(term)})
             syncs = [s.signal for term, _ in terms for s, _, _ in self.cone(term)
                      if s.kind == "cell" or (s.kind == "ff" and self._is_sync_output(s.cell))]
             if syncs:
@@ -1446,6 +1684,12 @@ class Analyzer:
             if len({s[1][0].name for s in chains}) == 1:
                 self._record_second_stage(x, c, chains[0][1][0])
             x.scheme = "ndff_bus" if len({d for _, d in x.bits}) > 1 else "ndff"
+            if (self.ring_checks and x.scheme == "ndff_bus" and logic == "direct"
+                    and src.kind == "ff" and src_cell and x.src_clock
+                    and x.bits == [(i, i) for i in range(x.src_width)]):
+                x.ring = self._two_hot_ring(src_cell, c)
+                if x.ring:
+                    x.notes.append("two-hot rotating source; receiver coherence requires separate evidence")
             if logic == "combo":
                 x.notes.append("combinational logic before the first synchronizer stage")
             if len({s for s, _ in x.bits}) != len(x.bits):
@@ -1627,8 +1871,15 @@ class Analyzer:
 
 def analyze(g: Graph, clocks: list[Clock], inputs: list[Input], reset_ports: set[str],
             clock_domain: dict[str, str] | None = None, outputs: dict[str, str] | None = None,
-            cells: dict[str, CellSpec] | None = None) -> Structure:
-    return Analyzer(g, clocks, inputs, reset_ports, clock_domain, outputs, cells).run()
+            cells: dict[str, CellSpec] | None = None, *, functional_capture=False,
+            toggle_checks=False, select_paths=False, ring_checks=False, reload_checks=False) -> Structure:
+    analyzer = Analyzer(g, clocks, inputs, reset_ports, clock_domain, outputs, cells)
+    analyzer.functional_capture = functional_capture
+    analyzer.select_paths = select_paths
+    analyzer.ring_checks = ring_checks
+    analyzer.reload_checks = reload_checks
+    analyzer.toggle_checks = toggle_checks
+    return analyzer.run()
 
 
 def _scalar_bus_members(crossings: list[StructCrossing]) -> set[str]:
@@ -1661,6 +1912,11 @@ def to_config(s: Structure, clock_names: set[str], pulse_checks: bool = False,
     checks: dict[str, Check] = {}
     assumptions: dict[str, Assumption] = {}
     by_content: dict[str, str] = {}      # identical template + parameters -> one check
+    toggles = {}
+    for path in s.crossings:
+        if path.toggle:
+            for endpoint in (path.name, path.toggle["request_path"]):
+                toggles.setdefault(endpoint, []).append(path.toggle)
 
     class _Checks(dict):
         def setdefault(self, name, chk):
@@ -1698,7 +1954,11 @@ def to_config(s: Structure, clock_names: set[str], pulse_checks: bool = False,
             n = f"static_{sanitize(x.src)}"
             assumptions.setdefault(n, Assumption(n, "static", {"signal": x.src}))
             anames.append(n)
-        if ((x.scheme in ("gray_bus", "ndff_bus") or x.name in scalar_buses)
+        if x.ring and x.src_clock in clock_names:
+            n = f"ring_{sanitize(x.src)}"
+            names.append(proposals.setdefault(n, Check(n, "ring_step", {
+                "signal": x.src, "clock": x.src_clock, **x.ring})).name)
+        elif ((x.scheme in ("gray_bus", "ndff_bus") or x.name in scalar_buses)
                 and x.src_kind == "ff" and x.src_clock in clock_names):
             n = f"gray_{sanitize(x.src)}"
             names.append(proposals.setdefault(n, Check(n, "gray", {"signal": x.src, "clock": x.src_clock})).name)
@@ -1742,10 +2002,17 @@ def to_config(s: Structure, clock_names: set[str], pulse_checks: bool = False,
                     "m5": [_m5_params(t)]}))
                 if x.scheme in ("ndff", "ndff_bus", "user_cell") and t.second_cell == x.second_stage_cell:
                     names.append(check.name)
-        if x.scheme == "mux_enable" and x.dst_clock in clock_names and x.enable:
+        if x.scheme == "mux_reload" and x.reload and x.dst_clock in clock_names:
+            for suffix, params in reload_obligations(x.reload, x.dst_clock):
+                n = f"en_{sanitize(x.dst)}__{sanitize(suffix)}"
+                names.append(proposals.setdefault(n, Check(n, "en_stable", params)).name)
+        if x.scheme in ("mux_enable", "mux_select") and x.dst_clock in clock_names and (x.enable or x.enable_table):
             n = f"en_{sanitize(x.src)}__{sanitize(x.dst)}"
-            capture = {"data": x.src, "enable": x.enable, "clock": x.dst_clock,
-                       "enable_active": x.enable_active}
+            capture = {"data": x.src, "clock": x.dst_clock}
+            if x.enable_table:
+                capture["enable_table"] = x.enable_table
+            else:
+                capture.update(enable=x.enable, enable_active=x.enable_active)
             if x.enable_terms:
                 capture["enable_terms"] = x.enable_terms
             if x.word_select is not None:
@@ -1827,6 +2094,12 @@ def to_config(s: Structure, clock_names: set[str], pulse_checks: bool = False,
                             "src": [y.src for y in members], "dst": [t.second_dst for t in targets],
                             "clocks": sorted(set(clocks) | {t.clock for t in targets}),
                             "m5": [pairs[key] for key in sorted(pairs)]})).name)
+        for t in toggles.get(x.name, []):
+            n = f"consumed_{sanitize(t['req'])}"
+            params = {k: t[k] for k in ("req", "consumed", "clock")}
+            name = proposals.setdefault(n, Check(n, "toggle_consumed", params)).name
+            if name not in names:
+                names.append(name)
         for h in s.handshakes:
             if x.name in [h["req_crossing"], h["ack_crossing"]] + h["data"] and h["src_clock"] in clock_names:
                 n = f"hs_{sanitize(h['req'])}"
@@ -1835,9 +2108,9 @@ def to_config(s: Structure, clock_names: set[str], pulse_checks: bool = False,
         src_clk = x.src_clock if x.src_clock in clock_names else None
         dst_clk = x.dst_clock if x.dst_clock in clock_names else None
         warning = ("ambiguous or nonuniform capture condition"
-                   if x.scheme == "mux_enable" and not x.enable else None)
+                   if x.scheme == "mux_enable" and not (x.enable or x.enable_table) else None)
         crossings.append(Crossing(x.name, Endpoint(x.src, src_clk), Endpoint(x.dst, dst_clk), x.scheme,
-                                  names, anames, structural_warning=warning))
+                                  list(dict.fromkeys(names)), anames, structural_warning=warning))
     if rdc_checks:
         for r in s.reset_signals:
             if r.dst_clock not in clock_names:

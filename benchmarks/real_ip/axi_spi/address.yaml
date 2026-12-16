@@ -1,0 +1,77 @@
+# Author: Shchuchkin E. Yu. <shchuchkin-pkims@yandex.ru>
+# AXI SPI slave with two token-ring dual-clock FIFOs between SPI and SoC domains.
+design:
+  top: axi_spi_slave
+  filelist: rtl.f
+
+clocks:
+  - {name: axi, port: axi_aclk, period: 10}
+  - {name: spi, port: spi_sclk, period: 25}
+resets:
+  - {port: axi_aresetn, active: low, clock: axi}
+inputs:
+  - {port: test_mode, clock: axi}
+  - {port: spi_cs, clock: spi}
+  - {port: spi_sdi0, clock: spi}
+  - {port: spi_sdi1, clock: spi}
+  - {port: spi_sdi2, clock: spi}
+  - {port: spi_sdi3, clock: spi}
+  - {port: axi_master_aw_ready, clock: axi}
+  - {port: axi_master_ar_ready, clock: axi}
+  - {port: axi_master_w_ready, clock: axi}
+  - {port: axi_master_r_valid, clock: axi}
+  - {port: axi_master_r_data, clock: axi}
+  - {port: axi_master_r_resp, clock: axi}
+  - {port: axi_master_r_last, clock: axi}
+  - {port: axi_master_r_id, clock: axi}
+  - {port: axi_master_r_user, clock: axi}
+  - {port: axi_master_b_valid, clock: axi}
+  - {port: axi_master_b_resp, clock: axi}
+  - {port: axi_master_b_id, clock: axi}
+  - {port: axi_master_b_user, clock: axi}
+
+checks:
+  - name: aw_hold
+    template: rv_hold
+    clock: axi
+    valid: axi_master_aw_valid
+    ready: axi_master_aw_ready
+    data: axi_master_aw_addr
+  - name: addr_init
+    template: en_stable
+    clock: axi
+    enable: addr_valid_sync
+    data: ctrl_addr
+  - name: wrap_write
+    template: en_stable
+    clock: axi
+    enable: u_axiplug.incr_addr_w
+    enable_terms: [{signal: addr_valid_sync, active: low}]
+    data: wrap_length
+  - name: wrap_read
+    template: en_stable
+    clock: axi
+    enable: u_axiplug.incr_addr_r
+    enable_terms: [{signal: addr_valid_sync, active: low}]
+    data: wrap_length
+options:
+  time_models: [clk2ff]
+  timeout: 90
+  prove_engine: abc pdr
+  cover_depth: 275
+  cover_engine: smtbmc boolector
+  indexed_capture:
+    witness_bmc: true
+    # Two SPI writes, first to 0x1000, second to 0x2000.
+    # Only the address hold monitor receives these cover and BMC inputs.
+    cover_inputs:
+      axi_aclk: toggle
+      spi_sclk: toggle
+      test_mode: 0
+      spi_cs: {0: 1, 4: 0, 148: 1, 164: 0}
+      spi_sdi0: {0: 0, 16: 1, 18: 0, 58: 1, 60: 0,
+                 176: 1, 178: 0, 216: 1, 218: 0}
+      axi_master_aw_ready: {0: 0, 254: 1}
+      axi_master_w_ready: 1
+      axi_master_b_valid: 0
+      axi_master_r_valid: 0

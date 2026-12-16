@@ -1,0 +1,65 @@
+# Author: Shchuchkin E. Yu. <shchuchkin-pkims@yandex.ru>
+# AXI SPI slave with two token-ring dual-clock FIFOs between SPI and SoC domains.
+design:
+  top: axi_spi_slave
+  filelist: rtl.f
+
+clocks:
+  - {name: axi, port: axi_aclk, period: 10}
+  - {name: spi, port: spi_sclk, period: 25}
+resets:
+  - {port: axi_aresetn, active: low, clock: axi}
+inputs:
+  - {port: test_mode, clock: axi}
+  - {port: spi_cs, clock: spi}
+  - {port: spi_sdi0, clock: spi}
+  - {port: spi_sdi1, clock: spi}
+  - {port: spi_sdi2, clock: spi}
+  - {port: spi_sdi3, clock: spi}
+  - {port: axi_master_aw_ready, clock: axi}
+  - {port: axi_master_ar_ready, clock: axi}
+  - {port: axi_master_w_ready, clock: axi}
+  - {port: axi_master_r_valid, clock: axi}
+  - {port: axi_master_r_data, clock: axi}
+  - {port: axi_master_r_resp, clock: axi}
+  - {port: axi_master_r_last, clock: axi}
+  - {port: axi_master_r_id, clock: axi}
+  - {port: axi_master_r_user, clock: axi}
+  - {port: axi_master_b_valid, clock: axi}
+  - {port: axi_master_b_resp, clock: axi}
+  - {port: axi_master_b_id, clock: axi}
+  - {port: axi_master_b_user, clock: axi}
+
+checks:
+  - name: aw_repeat
+    template: rv_repeat
+    clock: axi
+    start: addr_valid_sync
+    mode_signal: wrap_length
+    mode_value: 1
+    valid: axi_master_aw_valid
+    ready: axi_master_aw_ready
+    data: axi_master_aw_addr
+options:
+  time_models: [clk2ff]
+  timeout: 60
+  prove_engine: abc pdr
+  cover_depth: 296
+  cover_engine: smtbmc boolector
+  indexed_capture:
+    witness_bmc: true
+    # Set length to 1, then write two words at 0x1000.
+    cover_inputs:
+      axi_aclk: toggle
+      spi_sclk: toggle
+      test_mode: 0
+      spi_cs: {0: 1, 4: 0, 36: 1, 52: 0, 260: 1}
+      spi_sdi0: {0: 0, 8: 1, 10: 0, 34: 1, 36: 0, 64: 1, 66: 0,
+                 106: 1, 108: 0, 194: 1, 196: 0, 256: 1, 258: 0}
+      spi_sdi1: 0
+      spi_sdi2: 0
+      spi_sdi3: 0
+      axi_master_aw_ready: {0: 0, 270: 1}
+      axi_master_w_ready: 1
+      axi_master_b_valid: {0: 0, 274: 1, 276: 0}
+      axi_master_r_valid: 0

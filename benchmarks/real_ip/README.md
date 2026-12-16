@@ -4,6 +4,8 @@ These configurations run Open Formal CDC on public production RTL without copyin
 
 ## Available designs
 
+The [DMI bridge experiment](riscv_dmi/README.md) compares both directions of a single-entry channel with an alternate-capture variant. The full top is checked separately against archived Jasper field names.
+
 | Design | Top | Main CDC structures | Cells | Flip-flop bits | Crossings |
 |---|---|---|---:|---:|---:|
 | RISC-V JTAG debug transport | `dmi_jtag` | Bidirectional two-phase DMI bridges, synchronizer cells, clear/reset sequencing | 1142 | 416 | 49 |
@@ -33,4 +35,4 @@ python3 benchmarks/real_ip/fetch.py --check
 .venv/bin/open-formal-cdc analyze benchmarks/real_ip/axi_spi/ofcdc.yaml
 ```
 
-Use `run` instead of `analyze` to generate and execute formal checks. Start with a single check through `--check <name>` when bringing up a new environment. The RISC-V DMI configuration uses rIC3 for proofs and Boolector with cover depth 100: the default Yices search timed out before the JTAG capture sequence, while Boolector reached both covers at steps 60 and 63 on the full model. The AXI SPI configuration selects rIC3 explicitly for proofs. An isolated CEGAR run found a full-model counterexample for `data[127:96]` in 63 s. Eight parallel large-suite jobs timed out, but `--parallel 4` produced all 18 counterexamples in 151.66 s with the same wrapper and proof configuration. The current large-suite therefore reports `cex=18` and records `job_parallel=4`; the parallel-8 JSON is retained separately. Commercial-tool results are not included yet.
+Use `run` instead of `analyze` to generate and execute formal checks. Start with a single check through `--check <name>` when bringing up a new environment. The RISC-V DMI configuration uses rIC3 for proofs and Boolector with cover depth 100: the default Yices search timed out before the JTAG capture sequence, while Boolector reached both covers at steps 60 and 63 on the full model. The AXI SPI configuration selects rIC3 explicitly for proofs. An isolated CEGAR run found a full-model counterexample for `data[127:96]` in 63 s. Eight parallel large-suite jobs timed out, but `--parallel 4` produced all 18 counterexamples in 151.66 s with the same wrapper and proof configuration. The current large-suite therefore reports `cex=18` and records `job_parallel=4`; the parallel-8 JSON is retained separately. See the [archived large-design comparison](../large/results/summary.md) for the exact scope of the Jasper runs.

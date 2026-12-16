@@ -1,0 +1,689 @@
+{
+  "control": {
+    "checks": {
+      "req_data": {
+        "ticks": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_req_data.c_full": 60,
+            "chk_req_data.c_tracked": 64
+          }
+        },
+        "clk2ff": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_req_data.c_full": 101,
+            "chk_req_data.c_tracked": 109
+          }
+        }
+      },
+      "resp_data": {
+        "ticks": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_resp_data.c_full": 60,
+            "chk_resp_data.c_tracked": 64
+          }
+        },
+        "clk2ff": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_resp_data.c_full": 101,
+            "chk_resp_data.c_tracked": 109
+          }
+        }
+      },
+      "req_hold": {
+        "ticks": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_req_hold.c_stall": 65,
+            "chk_req_hold.c_resume": 66
+          }
+        },
+        "clk2ff": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_req_hold.c_stall": 109,
+            "chk_req_hold.c_resume": 111
+          }
+        }
+      },
+      "resp_hold": {
+        "ticks": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_resp_hold.c_stall": 65,
+            "chk_resp_hold.c_resume": 66
+          }
+        },
+        "clk2ff": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_resp_hold.c_stall": 109,
+            "chk_resp_hold.c_resume": 111
+          }
+        }
+      },
+      "en_i_cdc_resp_async_data_1_0__jtag_dmi_resp_o_1_0": {
+        "ticks": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_en_i_cdc_resp_async_data_1_0__jtag_dmi_resp_o_1_0.c_data_change": 60,
+            "chk_en_i_cdc_resp_async_data_1_0__jtag_dmi_resp_o_1_0.c_capture": 63
+          }
+        },
+        "clk2ff": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_en_i_cdc_resp_async_data_1_0__jtag_dmi_resp_o_1_0.c_data_change": 100,
+            "chk_en_i_cdc_resp_async_data_1_0__jtag_dmi_resp_o_1_0.c_capture": 105
+          }
+        }
+      },
+      "en_i_cdc_resp_async_data_33_2__jtag_dmi_resp_o_33_2": {
+        "ticks": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_en_i_cdc_resp_async_data_33_2__jtag_dmi_resp_o_33_2.c_data_change": 60,
+            "chk_en_i_cdc_resp_async_data_33_2__jtag_dmi_resp_o_33_2.c_capture": 63
+          }
+        },
+        "clk2ff": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_en_i_cdc_resp_async_data_33_2__jtag_dmi_resp_o_33_2.c_data_change": 100,
+            "chk_en_i_cdc_resp_async_data_33_2__jtag_dmi_resp_o_33_2.c_capture": 105
+          }
+        }
+      },
+      "en_i_cdc_req_async_data_31_0__core_dmi_req_o_31_0": {
+        "ticks": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_en_i_cdc_req_async_data_31_0__core_dmi_req_o_31_0.c_data_change": 60,
+            "chk_en_i_cdc_req_async_data_31_0__core_dmi_req_o_31_0.c_capture": 63
+          }
+        },
+        "clk2ff": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_en_i_cdc_req_async_data_31_0__core_dmi_req_o_31_0.c_data_change": 100,
+            "chk_en_i_cdc_req_async_data_31_0__core_dmi_req_o_31_0.c_capture": 105
+          }
+        }
+      },
+      "en_i_cdc_req_async_data_33_32__core_dmi_req_o_33_32": {
+        "ticks": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_en_i_cdc_req_async_data_33_32__core_dmi_req_o_33_32.c_data_change": 60,
+            "chk_en_i_cdc_req_async_data_33_32__core_dmi_req_o_33_32.c_capture": 63
+          }
+        },
+        "clk2ff": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_en_i_cdc_req_async_data_33_32__core_dmi_req_o_33_32.c_data_change": 100,
+            "chk_en_i_cdc_req_async_data_33_32__core_dmi_req_o_33_32.c_capture": 105
+          }
+        }
+      },
+      "en_i_cdc_req_async_data_40_34__core_dmi_req_o_40_34": {
+        "ticks": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_en_i_cdc_req_async_data_40_34__core_dmi_req_o_40_34.c_data_change": 60,
+            "chk_en_i_cdc_req_async_data_40_34__core_dmi_req_o_40_34.c_capture": 63
+          }
+        },
+        "clk2ff": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_en_i_cdc_req_async_data_40_34__core_dmi_req_o_40_34.c_data_change": 100,
+            "chk_en_i_cdc_req_async_data_40_34__core_dmi_req_o_40_34.c_capture": 105
+          }
+        }
+      }
+    },
+    "verdicts": {
+      "no_scheme": 27,
+      "structural": 12,
+      "safe_assuming": 5
+    },
+    "checked_bindings": 5
+  },
+  "mutant": {
+    "checks": {
+      "req_data": {
+        "ticks": {
+          "status": "cex",
+          "prove": "FAIL",
+          "cover": "PASS",
+          "goals": {
+            "chk_req_data.c_full": 60,
+            "chk_req_data.c_tracked": 64
+          },
+          "events": [
+            {
+              "write": 61,
+              "read": 66,
+              "sent": "0x1ffffffffff",
+              "received": "0x1ffffffffff"
+            },
+            {
+              "write": 70,
+              "read": 75,
+              "sent": "0x1fffffffeff",
+              "received": "0x1ffffffffff"
+            }
+          ]
+        },
+        "clk2ff": {
+          "status": "unknown",
+          "prove": "TIMEOUT",
+          "cover": "PASS",
+          "goals": {
+            "chk_req_data.c_full": 101,
+            "chk_req_data.c_tracked": 109
+          }
+        }
+      },
+      "resp_data": {
+        "ticks": {
+          "status": "cex",
+          "prove": "FAIL",
+          "cover": "PASS",
+          "goals": {
+            "chk_resp_data.c_full": 60,
+            "chk_resp_data.c_tracked": 64
+          },
+          "events": [
+            {
+              "write": 62,
+              "read": 67,
+              "sent": "0x3ffffffff",
+              "received": "0x3ffffffff"
+            },
+            {
+              "write": 71,
+              "read": 76,
+              "sent": "0x3fffffffe",
+              "received": "0x3ffffffff"
+            }
+          ]
+        },
+        "clk2ff": {
+          "status": "unknown",
+          "prove": "TIMEOUT",
+          "cover": "PASS",
+          "goals": {
+            "chk_resp_data.c_full": 101,
+            "chk_resp_data.c_tracked": 109
+          }
+        }
+      },
+      "req_hold": {
+        "ticks": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_req_hold.c_stall": 65,
+            "chk_req_hold.c_resume": 66
+          }
+        },
+        "clk2ff": {
+          "status": "unknown",
+          "prove": "PASS",
+          "cover": "TIMEOUT",
+          "goals": {}
+        }
+      },
+      "resp_hold": {
+        "ticks": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_resp_hold.c_stall": 65,
+            "chk_resp_hold.c_resume": 66
+          }
+        },
+        "clk2ff": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_resp_hold.c_stall": 109,
+            "chk_resp_hold.c_resume": 111
+          }
+        }
+      },
+      "en_i_cdc_resp_async_data_1_0__jtag_dmi_resp_o_1_0": {
+        "ticks": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_en_i_cdc_resp_async_data_1_0__jtag_dmi_resp_o_1_0.c_data_change": 60,
+            "chk_en_i_cdc_resp_async_data_1_0__jtag_dmi_resp_o_1_0.c_capture": 63
+          }
+        },
+        "clk2ff": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_en_i_cdc_resp_async_data_1_0__jtag_dmi_resp_o_1_0.c_data_change": 100,
+            "chk_en_i_cdc_resp_async_data_1_0__jtag_dmi_resp_o_1_0.c_capture": 105
+          }
+        }
+      },
+      "en_i_cdc_resp_async_data_33_2__jtag_dmi_resp_o_33_2": {
+        "ticks": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_en_i_cdc_resp_async_data_33_2__jtag_dmi_resp_o_33_2.c_data_change": 60,
+            "chk_en_i_cdc_resp_async_data_33_2__jtag_dmi_resp_o_33_2.c_capture": 63
+          }
+        },
+        "clk2ff": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_en_i_cdc_resp_async_data_33_2__jtag_dmi_resp_o_33_2.c_data_change": 100,
+            "chk_en_i_cdc_resp_async_data_33_2__jtag_dmi_resp_o_33_2.c_capture": 105
+          }
+        }
+      },
+      "en_i_cdc_req_async_data_31_0__core_dmi_req_o_31_0": {
+        "ticks": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_en_i_cdc_req_async_data_31_0__core_dmi_req_o_31_0.c_data_change": 60,
+            "chk_en_i_cdc_req_async_data_31_0__core_dmi_req_o_31_0.c_capture": 63
+          }
+        },
+        "clk2ff": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_en_i_cdc_req_async_data_31_0__core_dmi_req_o_31_0.c_data_change": 100,
+            "chk_en_i_cdc_req_async_data_31_0__core_dmi_req_o_31_0.c_capture": 105
+          }
+        }
+      },
+      "en_i_cdc_req_async_data_33_32__core_dmi_req_o_33_32": {
+        "ticks": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_en_i_cdc_req_async_data_33_32__core_dmi_req_o_33_32.c_data_change": 60,
+            "chk_en_i_cdc_req_async_data_33_32__core_dmi_req_o_33_32.c_capture": 63
+          }
+        },
+        "clk2ff": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_en_i_cdc_req_async_data_33_32__core_dmi_req_o_33_32.c_data_change": 100,
+            "chk_en_i_cdc_req_async_data_33_32__core_dmi_req_o_33_32.c_capture": 105
+          }
+        }
+      },
+      "en_i_cdc_req_async_data_40_34__core_dmi_req_o_40_34": {
+        "ticks": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_en_i_cdc_req_async_data_40_34__core_dmi_req_o_40_34.c_data_change": 60,
+            "chk_en_i_cdc_req_async_data_40_34__core_dmi_req_o_40_34.c_capture": 63
+          }
+        },
+        "clk2ff": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_en_i_cdc_req_async_data_40_34__core_dmi_req_o_40_34.c_data_change": 100,
+            "chk_en_i_cdc_req_async_data_40_34__core_dmi_req_o_40_34.c_capture": 105
+          }
+        }
+      }
+    },
+    "verdicts": {
+      "no_scheme": 27,
+      "structural": 12,
+      "unresolved": 5
+    },
+    "checked_bindings": 5
+  },
+  "confirm": {
+    "checks": {
+      "req_data": {
+        "clk2ff": {
+          "status": "cex",
+          "prove": "TIMEOUT",
+          "cover": "PASS",
+          "goals": {
+            "chk_req_data.c_full": 116,
+            "chk_req_data.c_tracked": 125
+          },
+          "events": [
+            {
+              "write": 115,
+              "read": 125,
+              "sent": "0x400000000",
+              "received": "0x400000000"
+            },
+            {
+              "write": 133,
+              "read": 143,
+              "sent": "0x0",
+              "received": "0x400000000"
+            }
+          ]
+        }
+      },
+      "resp_data": {
+        "clk2ff": {
+          "status": "cex",
+          "prove": "FAIL",
+          "cover": "PASS",
+          "goals": {
+            "chk_resp_data.c_full": 116,
+            "chk_resp_data.c_tracked": 125
+          },
+          "events": [
+            {
+              "write": 115,
+              "read": 125,
+              "sent": "0x4",
+              "received": "0x4"
+            },
+            {
+              "write": 133,
+              "read": 143,
+              "sent": "0x0",
+              "received": "0x4"
+            }
+          ]
+        }
+      }
+    },
+    "verdicts": {
+      "no_scheme": 27,
+      "structural": 12,
+      "warning": 5
+    },
+    "checked_bindings": 0
+  },
+  "retry": {
+    "checks": {
+      "req_data": {
+        "ticks": {
+          "status": "cex",
+          "prove": "FAIL",
+          "cover": "PASS",
+          "goals": {
+            "chk_req_data.c_full": 60,
+            "chk_req_data.c_tracked": 64
+          },
+          "events": [
+            {
+              "write": 61,
+              "read": 66,
+              "sent": "0x1ffffffffff",
+              "received": "0x1ffffffffff"
+            },
+            {
+              "write": 70,
+              "read": 75,
+              "sent": "0x1fffffffeff",
+              "received": "0x1ffffffffff"
+            }
+          ]
+        },
+        "clk2ff": {
+          "status": "cex",
+          "prove": "FAIL",
+          "cover": "PASS",
+          "goals": {
+            "chk_req_data.c_full": 101,
+            "chk_req_data.c_tracked": 109
+          },
+          "events": [
+            {
+              "write": 105,
+              "read": 114,
+              "sent": "0x0",
+              "received": "0x0"
+            },
+            {
+              "write": 121,
+              "read": 130,
+              "sent": "0x10000000000",
+              "received": "0x0"
+            }
+          ]
+        }
+      },
+      "resp_data": {
+        "ticks": {
+          "status": "cex",
+          "prove": "FAIL",
+          "cover": "PASS",
+          "goals": {
+            "chk_resp_data.c_full": 60,
+            "chk_resp_data.c_tracked": 64
+          },
+          "events": [
+            {
+              "write": 61,
+              "read": 66,
+              "sent": "0x1ffffffff",
+              "received": "0x1ffffffff"
+            },
+            {
+              "write": 70,
+              "read": 75,
+              "sent": "0x3ffffffff",
+              "received": "0x1ffffffff"
+            }
+          ]
+        },
+        "clk2ff": {
+          "status": "cex",
+          "prove": "FAIL",
+          "cover": "PASS",
+          "goals": {
+            "chk_resp_data.c_full": 101,
+            "chk_resp_data.c_tracked": 109
+          },
+          "events": [
+            {
+              "write": 100,
+              "read": 109,
+              "sent": "0x34400004e",
+              "received": "0x34400004e"
+            },
+            {
+              "write": 117,
+              "read": 130,
+              "sent": "0x30400004e",
+              "received": "0x34400004e"
+            }
+          ]
+        }
+      },
+      "req_hold": {
+        "ticks": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_req_hold.c_stall": 65,
+            "chk_req_hold.c_resume": 66
+          }
+        },
+        "clk2ff": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_req_hold.c_stall": 109,
+            "chk_req_hold.c_resume": 111
+          }
+        }
+      }
+    },
+    "verdicts": {
+      "no_scheme": 27,
+      "structural": 12,
+      "warning": 5
+    },
+    "checked_bindings": 0
+  },
+  "top": {
+    "checks": {
+      "en_i_dmi_cdc_i_cdc_resp_async_data_1_0__dmi_resp_1_0": {
+        "ticks": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_en_i_dmi_cdc_i_cdc_resp_async_data_1_0__dmi_resp_1_0.c_data_change": 60,
+            "chk_en_i_dmi_cdc_i_cdc_resp_async_data_1_0__dmi_resp_1_0.c_capture": 63
+          }
+        }
+      },
+      "en_i_dmi_cdc_i_cdc_resp_async_data_33_2__dmi_resp_33_2": {
+        "ticks": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_en_i_dmi_cdc_i_cdc_resp_async_data_33_2__dmi_resp_33_2.c_data_change": 60,
+            "chk_en_i_dmi_cdc_i_cdc_resp_async_data_33_2__dmi_resp_33_2.c_capture": 63
+          }
+        }
+      },
+      "en_i_dmi_cdc_i_cdc_req_async_data_31_0__dmi_req_o_31_0": {
+        "ticks": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_en_i_dmi_cdc_i_cdc_req_async_data_31_0__dmi_req_o_31_0.c_data_change": 60,
+            "chk_en_i_dmi_cdc_i_cdc_req_async_data_31_0__dmi_req_o_31_0.c_capture": 63
+          }
+        }
+      },
+      "en_i_dmi_cdc_i_cdc_req_async_data_33_32__dmi_req_o_33_32": {
+        "ticks": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_en_i_dmi_cdc_i_cdc_req_async_data_33_32__dmi_req_o_33_32.c_data_change": 60,
+            "chk_en_i_dmi_cdc_i_cdc_req_async_data_33_32__dmi_req_o_33_32.c_capture": 63
+          }
+        }
+      },
+      "en_i_dmi_cdc_i_cdc_req_async_data_40_34__dmi_req_o_40_34": {
+        "ticks": {
+          "status": "proven",
+          "prove": "PASS",
+          "cover": "PASS",
+          "goals": {
+            "chk_en_i_dmi_cdc_i_cdc_req_async_data_40_34__dmi_req_o_40_34.c_data_change": 60,
+            "chk_en_i_dmi_cdc_i_cdc_req_async_data_40_34__dmi_req_o_40_34.c_capture": 63
+          }
+        }
+      }
+    },
+    "verdicts": {
+      "no_scheme": 32,
+      "safe": 5,
+      "structural": 12
+    }
+  },
+  "saved": {
+    "files": 11,
+    "source_sha256": "5f5dd7466fe61350fec5b3d92f4af42195bb620ee2e80f2d773dd7be169cf6b5",
+    "fields": {
+      "CDC_i_dmi_cdc.i_cdc_req.i_dst.data_dst_q.addr_datapath_stable": {
+        "jasper": "undetermined",
+        "check": "en_i_dmi_cdc_i_cdc_req_async_data_40_34__dmi_req_o_40_34",
+        "ofcdc": "proven"
+      },
+      "CDC_i_dmi_cdc.i_cdc_req.i_dst.data_dst_q.op_datapath_stable": {
+        "jasper": "undetermined",
+        "check": "en_i_dmi_cdc_i_cdc_req_async_data_33_32__dmi_req_o_33_32",
+        "ofcdc": "proven"
+      },
+      "CDC_i_dmi_cdc.i_cdc_req.i_dst.data_dst_q.data_datapath_stable": {
+        "jasper": "undetermined",
+        "check": "en_i_dmi_cdc_i_cdc_req_async_data_31_0__dmi_req_o_31_0",
+        "ofcdc": "proven"
+      },
+      "CDC_i_dmi_cdc.i_cdc_resp.i_dst.data_dst_q.data_datapath_stable": {
+        "jasper": "undetermined",
+        "check": "en_i_dmi_cdc_i_cdc_resp_async_data_33_2__dmi_resp_33_2",
+        "ofcdc": "proven"
+      },
+      "CDC_i_dmi_cdc.i_cdc_resp.i_dst.data_dst_q.resp_datapath_stable": {
+        "jasper": "undetermined",
+        "check": "en_i_dmi_cdc_i_cdc_resp_async_data_1_0__dmi_resp_1_0",
+        "ofcdc": "proven"
+      }
+    },
+    "scope": "Endpoints only. Header hash and property equivalence not available from Jasper."
+  }
+}

@@ -1,0 +1,33 @@
+design:
+  top: conditional_reload
+  files: [conditional_reload.sv]
+  params: {CHANGE: 0}
+clocks:
+  - {name: src, port: clk_src_i}
+  - {name: dst, port: clk_dst_i}
+resets:
+  - {clock: src, port: rst_src_i, active: high}
+  - {clock: dst, port: rst_dst_i, active: high}
+inputs:
+  - {port: base_i, clock: src}
+  - {port: count_i, clock: src}
+  - {port: next_i, clock: dst}
+options:
+  reload_checks: true
+  provenance: true
+  time_models: [ticks, clk2ff]
+  timeout: 30
+  cover_depth: 24
+  stability_bmc_depth: 16
+variants:
+  base:
+    expect:
+      en_index_o__load: proven
+      en_index_o__reload_advance: proven
+      en_index_o__limit_advance: proven
+  changing:
+    params: {CHANGE: 1}
+    expect:
+      en_index_o__load: cex
+      en_index_o__reload_advance: cex
+      en_index_o__limit_advance: cex

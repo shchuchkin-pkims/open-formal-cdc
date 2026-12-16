@@ -2,6 +2,21 @@
 
 Times are median wall-clock times of the recorded runs. Faults are scored by root cause.
 
+## Distinct RTL pairs
+
+The properties and environments can differ even with identical source files.
+
+| Evidence | Open Formal CDC | Jasper CDC |
+|---|---:|---:|
+| all | 12/12 | 8/12 |
+| property | 6/6 | 6/6 |
+| functional | 3/3 | 2/3 |
+| sufficient_condition | 3/3 | 0/3 |
+
+Excluded FIFO-RESET (identical RTL, environment-only variant).
+
+## Full suite including environment variants
+
 | Case | Tool | Faults found | Time | Evidence |
 |---|---|---:|---:|---|
 | gray_sync/base | Open Formal CDC | 0/0 | 1.08 s |  |

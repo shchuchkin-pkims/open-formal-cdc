@@ -1,0 +1,31 @@
+design:
+  top: channel
+  files: [channel.sv]
+clocks:
+  - {name: src, port: send_clk}
+  - {name: dst, port: recv_clk}
+resets:
+  - {port: send_rst_n, active: low, clock: src}
+  - {port: recv_rst_n, active: low, clock: dst}
+inputs:
+  - {port: push, clock: src}
+  - {port: payload, clock: src}
+options:
+  time_models: [ticks, clk2ff]
+  provenance: true
+  functional_capture: true
+  toggle_checks: true
+  timeout: 60
+variants:
+  base: {}
+  mux_msb: {params: {FAULT: 1}}
+  sop: {params: {STYLE: 1}}
+  sop_msb: {params: {STYLE: 1, FAULT: 1}}
+  xor: {params: {STYLE: 2}}
+  xor_msb: {params: {STYLE: 2, FAULT: 1}}
+  demorgan: {params: {STYLE: 3}}
+  demorgan_msb: {params: {STYLE: 3, FAULT: 1}}
+  early: {params: {FAULT: 2}}
+  split: {params: {STYLE: 1, FAULT: 3}}
+  swap: {params: {STYLE: 1, FAULT: 4}}
+  bypass: {params: {FAULT: 5}}

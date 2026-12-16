@@ -1,0 +1,112 @@
+{
+  "schema": "open-formal-cdc-public-results-v1",
+  "date": "2026-12-16",
+  "tool": {
+    "name": "open-formal-cdc",
+    "version": "0.0.1"
+  },
+  "environment": {
+    "python": "3.12.3",
+    "yosys": "0.71+50 (583f380c6)",
+    "sby": "v0.71-7-gb21f778",
+    "os": "Linux x86_64",
+    "cpu": "AMD Ryzen 7 5700X",
+    "logical_cpus": 16,
+    "ram_gib": 31
+  },
+  "usage": "Run commands from the repository root. Local executor is shown; SSH execution uses the same commands and artifacts.",
+  "result_sets": {
+    "directed": {
+      "commands": [
+        ".venv/bin/python benchmarks/run.py --tools ofcdc --repeat 3",
+        ".venv/bin/python benchmarks/score.py"
+      ],
+      "artifacts": {
+        "benchmarks/results/summary.md": {
+          "sha256": "690417812b6ca0a5e299214297d562d599a86733b7a70f65d24c7dae70524b5c"
+        },
+        "benchmarks/results/summary.json": {
+          "sha256": "623cc3c4321db86d84cd7a38fa751242425ed1dec32272c61594760621fa3d05"
+        }
+      },
+      "scope": "Open Formal CDC reproduction; normalized Jasper columns are separate recorded results."
+    },
+    "large": {
+      "commands": [
+        ".venv/bin/python benchmarks/large/run.py --tools ofcdc --parallel 4",
+        ".venv/bin/python benchmarks/large/report.py"
+      ],
+      "artifacts": {
+        "benchmarks/large/results/summary.md": {
+          "sha256": "a6d69ab8313e6bef9ce4374db444b4c44e9af50b8df36f2746ccd33dd32dc5db"
+        }
+      },
+      "scope": "Open Formal CDC reproduction; normalized Jasper columns are separate recorded results."
+    },
+    "plassan_fifo": {
+      "commands": [
+        ".venv/bin/python tests/external/plassan_fifo.py --executor local --jobs 4"
+      ],
+      "artifacts": {
+        "benchmarks/results/plassan_fifo_results.json": {
+          "sha256": "6964ec7ade849404751f93b7780f85b86c67521375f814e217c5c9b423cf1b1d"
+        },
+        "benchmarks/results/plassan_fifo_summary.md": {
+          "sha256": "c6c66ce0587ab745dbcbefc5471a7f73aa9dd210e39214a83cdd170dfd4bf97f"
+        }
+      },
+      "scope": "Public parameterized control model inspired by Plassan, not original IBM RTL."
+    },
+    "ccu_divider": {
+      "commands": [
+        ".venv/bin/python tests/external/ccu_divider.py --executor local"
+      ],
+      "artifacts": {
+        "benchmarks/results/ccu_divider_results.json": {
+          "sha256": "e13326410ecb4c15d2422d1ea7ca9302c65e057e2c0cc0d575bf8685d088cf2f"
+        },
+        "benchmarks/results/ccu_divider_summary.md": {
+          "sha256": "b64c44990b30f34425657bf4102c3e5930af14bb044d096d3c6ae3b2ba1a5975"
+        }
+      },
+      "source": {
+        "repository": "https://github.com/mballance/sveditor-ref-designs",
+        "commit": "e41d2c5a8138bd0e981e0ccbaca91eeeea7cd1ca"
+      },
+      "scope": "Structural generated-clock recognition only; no division-ratio proof."
+    },
+    "crux": {
+      "commands": [
+        ".venv/bin/python tests/external/crux.py --executor local"
+      ],
+      "artifacts": {
+        "benchmarks/results/crux_results.json": {
+          "sha256": "8c90909bf277dc2a9b02c50230c548376bc7fdf523744dbecc2838a8e2df865c"
+        },
+        "benchmarks/results/crux_summary.md": {
+          "sha256": "c57739dc6bc8e589a7ad9e6ef2ad73a72a5fa91eb7c83544cbf62144dca0c235"
+        }
+      },
+      "source": {
+        "repository": "https://github.com/jyrj/crux",
+        "commit": "692460bd3c562415ca4e1a33fa85274d26880609"
+      },
+      "scope": "Labeled root causes, separate additional paths, M4 and protocol-dependent formal outcomes."
+    },
+    "riscv_dmi": {
+      "instructions": "benchmarks/real_ip/riscv_dmi/README.md",
+      "artifacts": {
+        "benchmarks/real_ip/riscv_dmi/bridge_current.json": {
+          "sha256": "c2869498584fea4bba3db81fbc4fb395414f88120ff6305f7f6d9a9ab97ad4b4"
+        },
+        "benchmarks/real_ip/riscv_dmi/recovery.json": {
+          "sha256": "ba6fa460f2dd6b899aeaa20ca4d13e50388f4c3325b0e3a87f1dc35a64e7d083"
+        },
+        "benchmarks/real_ip/riscv_dmi/reference.json": {
+          "sha256": "77225e08d21a84beae7ddbd0e4e74d7d22fd81d5082b771aba3749a29d1f0bc5"
+        }
+      },
+      "scope": "Public DMI channel with and without a skipped load. Joint reset for formal proofs. Independent reset and clear for paired simulations."
+    }
+  }
+}

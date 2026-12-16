@@ -6,14 +6,39 @@ from pathlib import Path
 
 from open_formal_cdc.cli import main
 from open_formal_cdc.compare import compare_suite
+from open_formal_cdc.compare import rtl_pairs
 
 ROOT = Path(__file__).parents[2]
+
+
+def test_control_must_be_stable_and_sources_match(tmp_path):
+    suite = json.loads((ROOT / "benchmarks/suite.json").read_text())
+    suite["cases"] = [case for case in suite["cases"] if case["id"] == "gray_sync/binary"]
+    for key in ("gray_sync__base", "gray_sync__binary"):
+        (tmp_path / key).mkdir()
+        for tool in ("ofcdc", "jasper"):
+            src = ROOT / "benchmarks/results" / key / f"{tool}.json"
+            (tmp_path / key / src.name).write_bytes(src.read_bytes())
+    assert rtl_pairs(tmp_path, suite)["groups"]["all"]["known"] == 1
+    path = tmp_path / "gray_sync__base/ofcdc.json"
+    doc = json.loads(path.read_text())
+    doc["runs"][0]["raw"]["results"][0]["status"] = "cex"
+    path.write_text(json.dumps(doc))
+    assert "unstable" in rtl_pairs(tmp_path, suite)["excluded"]["GRAY-BINARY"]
+    doc["source_sha256"] = "0" * 64
+    path.write_text(json.dumps(doc))
+    assert "hashes" in rtl_pairs(tmp_path, suite)["excluded"]["GRAY-BINARY"]
 
 
 def test_compare_matches_existing_benchmark_scorer():
     summary = compare_suite(ROOT, ROOT / "benchmarks" / "suite.json")
     legacy = runpy.run_path(str(ROOT / "benchmarks" / "score.py"))["score_all"]()
     assert summary["totals"] == legacy["totals"]
+    assert summary["rtl_pairs"] == legacy["rtl_pairs"]
+    pairs = summary["rtl_pairs"]
+    assert pairs["groups"]["property"] == {"known": 6, "ofcdc": 6, "jasper": 6}
+    assert pairs["groups"]["all"] == {"known": 12, "ofcdc": 12, "jasper": 8}
+    assert set(pairs["excluded"]) == {"FIFO-RESET"}
     assert summary["totals"]["ofcdc"]["detected"] == 13
     assert summary["totals"]["ofcdc"]["known"] == 13 and summary["totals"]["ofcdc"]["unscored"] == 0
     assert summary["totals"]["jasper"]["detected"] == 8

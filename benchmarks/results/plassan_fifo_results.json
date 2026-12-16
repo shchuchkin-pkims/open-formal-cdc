@@ -1,0 +1,982 @@
+[
+  {
+    "depth": 3,
+    "width": 8,
+    "ok": true,
+    "seconds": 10.576522627000031,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 3,
+    "width": 16,
+    "ok": true,
+    "seconds": 10.840315091999855,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 3,
+    "width": 32,
+    "ok": true,
+    "seconds": 12.964449482999953,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 3,
+    "width": 64,
+    "ok": true,
+    "seconds": 23.259016339000027,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 3,
+    "width": 128,
+    "ok": true,
+    "seconds": 60.81013994299997,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 4,
+    "width": 8,
+    "ok": true,
+    "seconds": 10.053557013000045,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 4,
+    "width": 16,
+    "ok": true,
+    "seconds": 11.456177858000046,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 4,
+    "width": 32,
+    "ok": true,
+    "seconds": 16.346234247999973,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 4,
+    "width": 64,
+    "ok": true,
+    "seconds": 34.2060940020001,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 4,
+    "width": 128,
+    "ok": true,
+    "seconds": 108.55832744500003,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 5,
+    "width": 8,
+    "ok": true,
+    "seconds": 10.290469002000236,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 5,
+    "width": 16,
+    "ok": true,
+    "seconds": 11.17894196899988,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 5,
+    "width": 32,
+    "ok": true,
+    "seconds": 16.901094285,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 5,
+    "width": 64,
+    "ok": true,
+    "seconds": 33.357487050000145,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 5,
+    "width": 128,
+    "ok": true,
+    "seconds": 110.52244917999997,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 6,
+    "width": 8,
+    "ok": true,
+    "seconds": 10.417006570000012,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 6,
+    "width": 16,
+    "ok": true,
+    "seconds": 12.528980185999899,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 6,
+    "width": 32,
+    "ok": true,
+    "seconds": 16.251584939000168,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 6,
+    "width": 64,
+    "ok": true,
+    "seconds": 34.22870862599984,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 6,
+    "width": 128,
+    "ok": true,
+    "seconds": 108.10772531400016,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 7,
+    "width": 8,
+    "ok": true,
+    "seconds": 10.414920218999669,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 7,
+    "width": 16,
+    "ok": true,
+    "seconds": 13.635790488999646,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 7,
+    "width": 32,
+    "ok": true,
+    "seconds": 16.653387332999955,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 7,
+    "width": 64,
+    "ok": true,
+    "seconds": 34.79323258900013,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 7,
+    "width": 128,
+    "ok": true,
+    "seconds": 112.96926396100025,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 8,
+    "width": 8,
+    "ok": true,
+    "seconds": 9.941749746999903,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 8,
+    "width": 16,
+    "ok": true,
+    "seconds": 11.455462693999834,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 8,
+    "width": 32,
+    "ok": true,
+    "seconds": 16.204533280000305,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 8,
+    "width": 64,
+    "ok": true,
+    "seconds": 35.49621418600009,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 8,
+    "width": 128,
+    "ok": true,
+    "seconds": 110.377251333,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 9,
+    "width": 8,
+    "ok": true,
+    "seconds": 10.309617629000059,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 9,
+    "width": 16,
+    "ok": true,
+    "seconds": 11.19782800999974,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 9,
+    "width": 32,
+    "ok": true,
+    "seconds": 16.137618471999758,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 9,
+    "width": 64,
+    "ok": true,
+    "seconds": 33.567398985999716,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  },
+  {
+    "depth": 9,
+    "width": 128,
+    "ok": true,
+    "seconds": 112.68643076599983,
+    "variants": [
+      {
+        "variant": "base",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      },
+      {
+        "variant": "gate_on",
+        "status": "proven",
+        "abstract_cex": "none",
+        "full_status": "proven",
+        "cuts": [
+          "counter"
+        ],
+        "rounds": 2
+      }
+    ]
+  }
+]

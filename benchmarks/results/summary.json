@@ -892,6 +892,131 @@
       ]
     }
   ],
+  "rtl_pairs": {
+    "groups": {
+      "all": {
+        "known": 12,
+        "ofcdc": 12,
+        "jasper": 8
+      },
+      "property": {
+        "known": 6,
+        "ofcdc": 6,
+        "jasper": 6
+      },
+      "functional": {
+        "known": 3,
+        "ofcdc": 3,
+        "jasper": 2
+      },
+      "sufficient_condition": {
+        "known": 3,
+        "ofcdc": 3,
+        "jasper": 0
+      }
+    },
+    "included": [
+      {
+        "id": "GRAY-BINARY",
+        "claim": "property",
+        "detected": {
+          "ofcdc": true,
+          "jasper": true
+        }
+      },
+      {
+        "id": "GRAY-STEP2",
+        "claim": "property",
+        "detected": {
+          "ofcdc": true,
+          "jasper": true
+        }
+      },
+      {
+        "id": "HS-DATA",
+        "claim": "property",
+        "detected": {
+          "ofcdc": true,
+          "jasper": true
+        }
+      },
+      {
+        "id": "FIFO-BINARY",
+        "claim": "property",
+        "detected": {
+          "ofcdc": true,
+          "jasper": true
+        }
+      },
+      {
+        "id": "FIFO-OVERFLOW",
+        "claim": "functional",
+        "detected": {
+          "ofcdc": true,
+          "jasper": false
+        }
+      },
+      {
+        "id": "PULSE-SHORT",
+        "claim": "property",
+        "detected": {
+          "ofcdc": true,
+          "jasper": true
+        }
+      },
+      {
+        "id": "GLITCH-COMBO",
+        "claim": "sufficient_condition",
+        "detected": {
+          "ofcdc": true,
+          "jasper": false
+        }
+      },
+      {
+        "id": "CONV-RECONVERGE",
+        "claim": "sufficient_condition",
+        "detected": {
+          "ofcdc": true,
+          "jasper": false
+        }
+      },
+      {
+        "id": "CONV-PAIRED",
+        "claim": "sufficient_condition",
+        "detected": {
+          "ofcdc": true,
+          "jasper": false
+        }
+      },
+      {
+        "id": "M5-RECONVERGE-TWIN",
+        "claim": "functional",
+        "detected": {
+          "ofcdc": true,
+          "jasper": true
+        }
+      },
+      {
+        "id": "M5-RECONVERGE-TRIPLE",
+        "claim": "functional",
+        "detected": {
+          "ofcdc": true,
+          "jasper": true
+        }
+      },
+      {
+        "id": "STATIC-UPDATE",
+        "claim": "property",
+        "detected": {
+          "ofcdc": true,
+          "jasper": true
+        }
+      }
+    ],
+    "excluded": {
+      "FIFO-RESET": "identical RTL, environment-only variant"
+    }
+  },
   "totals": {
     "ofcdc": {
       "detected": 13,

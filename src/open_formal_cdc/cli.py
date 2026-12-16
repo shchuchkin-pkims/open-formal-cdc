@@ -85,6 +85,11 @@ def main(argv: list[str] | None = None) -> int:
         except (OSError, ValueError, KeyError) as e:
             print(f"error: {e}", file=sys.stderr)
             return 2
+        for group, v in summary["rtl_pairs"]["groups"].items():
+            print(f"RTL pairs ({group}): OFCDC {v['ofcdc']}/{v['known']}, Jasper {v['jasper']}/{v['known']}")
+        for key, reason in summary["rtl_pairs"]["excluded"].items():
+            print(f"Excluded from RTL pairs: {key} ({reason})")
+        print("Full suite including environment variants:")
         for tool, values in summary["totals"].items():
             print(f"{TOOL_NAMES[tool]}: {values['detected']}/{values['known']}, unscored={values['unscored']}")
         for path in paths:
@@ -155,6 +160,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     print(text(result, cfg.options.time_models))
     print(f"\nResults: {out.resolve() / 'results.json'}\nModel:   {out.resolve() / 'cdc_model.json'}")
+    if any(o.status in ("error", "model_mismatch") for o in result.outcomes):
+        return 2
     return 1 if result.mismatches else 0
 
 

@@ -22,6 +22,57 @@ NETLIST = {"modules": {"top": {
 }}}
 
 
+def test_fifo_ready_valid_and_width_validation(tmp_path):
+    spec = dict(name="fifo", template="fifo", wr_clock="a", rd_clock="b",
+                wr_data="q", rd_data="q", wr_en="go", rd_en="u.en",
+                wr_ready="async_in", rd_valid="go", depth=7)
+    job = make(tmp_path, spec)
+    assert ".wr_full(!ofcdc_in_async_in)" in job.instance.verilog
+    assert ".rd_empty(!ofcdc_in_go)" in job.instance.verilog
+    slot = make(tmp_path, dict(spec, depth=1, single_slot=True))
+    assert slot.instance.lib_files == ["ofcdc_slot.v"]
+    assert ".DEPTH(" not in slot.instance.verilog
+    guided = make(tmp_path, dict(spec, depth=1, single_slot=True), ["clk2ff"],
+                  dict(indexed_capture=dict(witness_bmc=True, cover_inputs={"clk_a": "toggle"})))
+    assert guided.witness_bmc and guided.guided_cover and not guided.proof_cutpoints
+    assert "ofcdc_step" not in (guided.dir / "wrapper_clk2ff.v").read_text()
+    assert "ofcdc_step" in (guided.dir / "wrapper_clk2ff_cover.v").read_text()
+    with pytest.raises(TemplateError, match="single_slot"):
+        make(tmp_path, dict(spec, single_slot=True))
+    with pytest.raises(TemplateError, match="single_slot"):
+        make(tmp_path, dict(spec, depth=1, single_slot=1))
+    for extra in ({"wr_full": "go"}, {"rd_empty": "go"}, {"rd_valid": "q"},
+                  {"wr_en": "q"}, {"rd_en": "q"}, {"depth": 0}, {"depth": True},
+                  {"depth": 2.5}, {"read_latency": 0.5}):
+        with pytest.raises(TemplateError):
+            make(tmp_path, {**spec, **extra})
+
+
+def test_msi_sampling_register_must_match_all_pins():
+    from copy import deepcopy
+
+    data = deepcopy(NETLIST)
+    top = data["modules"]["top"]
+    top["netnames"]["payload"] = {"bits": [20, 21]}
+    top["netnames"]["reversed"] = {"bits": [21, 20]}
+    ff = {"type": "$aldff", "parameters": {"CLK_POLARITY": "1"},
+          "connections": {"Q": [7, 8], "D": [20, 21], "CLK": [2]}}
+    top["cells"] = {"ff": ff}
+    nl = Netlist(data, "top")
+    assert nl.sampling_register("q", "payload", "clk_a") == ("ff", 2)
+    for q, d, clock in (("q", "reversed", "clk_a"), ("q", "payload", "clk_b"),
+                        ("u.en", "payload", "clk_a"), ("missing", "payload", "clk_a")):
+        with pytest.raises(ValueError):
+            nl.sampling_register(q, d, clock)
+    top["cells"]["ff2"] = ff
+    with pytest.raises(ValueError):
+        nl.sampling_register("q", "payload", "clk_a")
+    del top["cells"]["ff2"]
+    ff["parameters"]["CLK_POLARITY"] = "0"
+    with pytest.raises(ValueError):
+        nl.sampling_register("q", "payload", "clk_a")
+
+
 def make(tmp_path, check, models=("ticks", "clk2ff"), options=None):
     raw = {
         "design": {"top": "top", "files": ["t.sv"], "params": {"MODE": 1}},
@@ -34,6 +85,113 @@ def make(tmp_path, check, models=("ticks", "clk2ff"), options=None):
     cfg = parse_config(raw, tmp_path / "ofcdc.yaml")
     nl = Netlist(NETLIST, "top")
     return build_job(cfg, cfg.design, nl, cfg.checks[0], ["t.sv"], tmp_path / "job", "../rtl")
+
+
+INDEXED = dict(name="word", template="en_stable", clock="b", enable="go",
+               data="u.ptr[1:0]", word_select="u.en", word_index=0)
+
+
+def test_repeat_value_job(tmp_path):
+    spec = dict(name="field", template="rv_repeat", clock="b", valid="go", ready="async_in",
+                start="u.en", data="q", mode_signal="u.ptr", mode_value=1)
+    job = make(tmp_path, spec)
+    assert " == 4'd1)" in job.instance.verilog
+    assert job.instance.asserts == ["chk_field.p_repeat"]
+    assert job.instance.covers == ["chk_field.c_accept", "chk_field.c_pair"]
+    for changes in (dict(mode_value=-1), dict(mode_value=True), dict(mode_value=16),
+                    dict(ready="q"), dict(start="q"), dict(valid="q")):
+        with pytest.raises(TemplateError):
+            make(tmp_path, {**spec, **changes})
+    with pytest.raises(ValueError, match="reload_checks"):
+        make(tmp_path, spec, options=dict(reload_checks="false"))
+
+
+def test_stability_search_and_widened_comparison(tmp_path):
+    spec = dict(name="reload", template="en_stable", clock="b", data="async_in", enable="go",
+                enable_compare=dict(counter="q", limit="u.ptr", width=5, offset=1))
+    job = make(tmp_path, spec, options=dict(stability_bmc_depth=41))
+    assert job.witness_bmc and not job.guided_cover
+    script = (job.dir / "job.sby").read_text().splitlines()
+    for model in ("ticks", "clk2ff"):
+        assert f"{model}_witness: mode bmc" in script
+        assert f"{model}_witness: depth 41" in script
+        assert any(s.startswith(model + "_witness: read_verilog") and s.endswith(f" wrapper_{model}.v")
+                   for s in script)
+    assert "ticks_witness: formalff -declockgate" in script
+    assert "clk2ff_witness: multiclock on" in script
+    assert "({3'd0, ofcdc_out_q} == ({1'd0, ofcdc_s0} - 5'd1))" in job.instance.verilog
+    for changes in (dict(width=3), dict(width=True), dict(offset=0), dict(offset=32),
+                    dict(offset=True), dict(limit=None), dict(unknown="key")):
+        with pytest.raises(TemplateError):
+            make(tmp_path, dict(spec, enable_compare={**spec["enable_compare"], **changes}))
+    for depth in (0, -1, True, 2.5):
+        with pytest.raises(ValueError, match="stability_bmc_depth"):
+            make(tmp_path, spec, options=dict(stability_bmc_depth=depth))
+    with pytest.raises(ValueError, match="stability_bmc_depth"):
+        make(tmp_path, dict(spec, cut=["u.ptr"]), options=dict(stability_bmc_depth=8))
+    with pytest.raises(ValueError, match="stability_bmc_depth"):
+        make(tmp_path, INDEXED, ["clk2ff"], dict(stability_bmc_depth=8,
+             indexed_capture=dict(cover_inputs={"go": 0})))
+
+
+def test_indexed_job_separates_inputs_and_search(tmp_path):
+    settings = dict(proof_cutpoints=["u.ptr"],
+                    cover_inputs={"clk_a": "toggle", "go": {0: 1, 8: 0}})
+    job = make(tmp_path, INDEXED, ["clk2ff"], dict(indexed_capture=settings))
+    script = (job.dir / "job.sby").read_text().splitlines()
+    assert [s for s in script if "cutpoint" in s] == ["clk2ff_prove: cutpoint w:u.ptr"]
+    assert [s for s in script if s.startswith("clk2ff_prove: read_verilog")][0].endswith(" wrapper_clk2ff.v")
+    assert [s for s in script if s.startswith("clk2ff_cover: read_verilog")][0].endswith(" wrapper_clk2ff_cover.v")
+    assert "ofcdc_step" not in (job.dir / "wrapper_clk2ff.v").read_text()
+    guided = (job.dir / "wrapper_clk2ff_cover.v").read_text()
+    assert "assume (clk_a == ofcdc_step[0])" in guided
+    assert "assume (in_go == (ofcdc_step >= 8 ? 1'b0 : 1'b1))" in guided
+    assert job.proof_cutpoints == ["u.ptr"] and job.guided_cover
+
+
+@pytest.mark.parametrize("settings", [
+    dict(proof_cutpoints=["clk_b"]), dict(proof_cutpoints=["*"]), dict(proof_cutpoints="u.ptr"),
+    dict(cover_inputs={"q": 1}), dict(cover_inputs={"rst_n": 0}), dict(cover_inputs={"go": {2: 1}}),
+    dict(cover_inputs={"go": 2}), dict(cover_inputs={"go": {0: 0, 40: 1}}),
+])
+def test_indexed_invalid_options(tmp_path, settings):
+    with pytest.raises(ValueError):
+        make(tmp_path, INDEXED, ["clk2ff"], dict(indexed_capture=settings))
+
+
+def test_indexed_reject_other_abstractions(tmp_path):
+    with pytest.raises(ValueError, match="plain clk2ff"):
+        make(tmp_path, dict(INDEXED, cut=["u.ptr"]), ["clk2ff"],
+             dict(indexed_capture=dict(cover_inputs={"go": 1})))
+
+
+def test_concrete_witness_does_not_inherit_cut(tmp_path):
+    job = make(tmp_path, INDEXED, ["clk2ff"],
+               dict(indexed_capture=dict(proof_cutpoints=["u.ptr"], cover_inputs={"go": 1}, witness_bmc=True)))
+    script = (job.dir / "job.sby").read_text().splitlines()
+    assert job.witness_bmc
+    assert "clk2ff_witness: mode bmc" in script
+    assert "clk2ff_witness: read_verilog -formal ofcdc_en_stable.v wrapper_clk2ff_cover.v" in script
+    assert [s for s in script if "cutpoint" in s] == ["clk2ff_prove: cutpoint w:u.ptr"]
+
+
+def test_consume_valid_is_edge_qualified(tmp_path):
+    check = dict(name="take", template="consume_valid", clock="b", consume="go", valid="u.en",
+                 enable_terms=[dict(signal="async_in", active="low")])
+    job = make(tmp_path, check)
+    assert job.instance.asserts == ["chk_take.p_available"]
+    assert job.instance.covers == ["chk_take.c_transfer"]
+    assert ".consume(ofcdc_in_go && !ofcdc_in_async_in)" in job.instance.verilog
+    with pytest.raises(TemplateError, match="single bit"):
+        make(tmp_path, dict(check, valid="u.ptr"))
+    with pytest.raises(TemplateError, match="qualified consume"):
+        make(tmp_path, dict(check, enable_terms=[dict(signal="go", active="negative")]))
+
+
+@pytest.mark.parametrize("signal", ["u.ptr[4]", "u.ptr[0:1]", "u.ptr[5:2]"])
+def test_reject_invalid_slices(tmp_path, signal):
+    with pytest.raises(ValueError, match="invalid slice"):
+        make(tmp_path, {"name": "g", "template": "gray", "signal": signal, "clock": "a"})
 
 
 def test_gray_job(tmp_path):

@@ -19,7 +19,9 @@ from pathlib import Path
 _FAILED = re.compile(r"failed assertion (\S+) at (\S+?)(?: step (\d+))?[ \t]*$", re.MULTILINE)
 _REACHED = re.compile(r"reached cover statement (\S+) at (\S+) step (\d+)")
 _UNREACHED = re.compile(r"unreached cover statement (\S+)")
-_TRACE = re.compile(r"(?:counterexample|cover) trace: (\S+)")
+# SMT induction labels genuine counterexamples from the base case.
+# An induction-only failure need not be reachable from the initial state.
+_TRACE = re.compile(r"(?:counterexample trace(?: \[basecase\])?|cover trace): (\S+)")
 _ELAPSED = re.compile(r"Elapsed clock time \[H:MM:SS \(secs\)\]: \S+ \((\d+)\)")
 _ERROR = re.compile(r"ERROR: (.*)")
 
@@ -113,12 +115,54 @@ def combine(model: str, prove: TaskResult, cover: TaskResult) -> ModelResult:
     return ModelResult(model, "unknown", detail=f"prove: {prove.status}", seconds=t)
 
 
-def job_results(job_dir: Path, models: list[str]) -> list[ModelResult]:
+def job_results(job_dir: Path, models: list[str], required_covers=(), *,
+                proof_cutpoints=(), guided_cover=False, witness_asserts=()) -> list[ModelResult]:
     out = []
     for m in models:
         prove = parse_task(job_dir / f"job_{m}_prove")
         cover = parse_task(job_dir / f"job_{m}_cover")
-        out.append(combine(m, prove, cover))
+        result = combine(m, prove, cover)
+        if result.status == "proven" and required_covers:
+            reached = {name.removeprefix("ofcdc_top.") for name, _ in cover.reached}
+            missing = set(required_covers) - reached
+            if missing:
+                result.status = "unknown"
+                result.detail = "missing named cover evidence: " + ", ".join(sorted(missing))
+        details = [result.detail] if result.detail else []
+        if proof_cutpoints:
+            if result.status == "cex":
+                result.status = "unknown"
+                details.append("abstract counterexample requires concrete replay")
+            details.append("proof with free wires " + ", ".join(proof_cutpoints))
+        if guided_cover:
+            details.append("directed cover on concrete RTL")
+        if witness_asserts:
+            # Finite BMC is an underapproximation. A PASS can never certify
+            # safety. Require a named assertion and its concrete trace on FAIL.
+            witness = parse_task(job_dir / f"job_{m}_witness")
+            result.seconds += witness.seconds
+            search = "directed BMC" if guided_cover else "BMC"
+            details.append(f"{search}: {witness.status}")
+            if witness.status == "FAIL":
+                failures = [(n, s) for n, s in witness.failed
+                            if n.removeprefix("ofcdc_top.") in witness_asserts and s is not None]
+                if (len(failures) != 1 or len(witness.traces) != 1
+                        or not Path(witness.traces[0]).is_file()):
+                    result.status = "error"
+                    details.append("missing or ambiguous BMC witness")
+                elif prove.status == "PASS":
+                    result.status = "error"
+                    details.append("concrete witness contradicts proof")
+                else:
+                    name, result.step = failures[0]
+                    result.status, result.trace = "cex", witness.traces[0]
+                    details = [f"{search} failed {name}", f"unrestricted task: {prove.status}"]
+                    if proof_cutpoints:
+                        details[-1] = f"abstract task: {prove.status}"
+            elif witness.status in ("ERROR", "MISSING") and result.status != "cex":
+                result.status = "error"
+        result.detail = "; ".join(details)
+        out.append(result)
     return out
 
 

@@ -40,6 +40,9 @@ class Job:
     assumes: list[str] = field(default_factory=list)          # assumptions applied
     twin_of: str | None = None                                # assumption verified by this job
     baseline_of: str | None = None                            # T-META check whose MSI model is disabled here
+    proof_cutpoints: list[str] = field(default_factory=list)
+    guided_cover: bool = False
+    witness_bmc: bool = False
 
 
 def twin_check(a: Assumption) -> Check:
@@ -123,9 +126,11 @@ class _Ctx:
     def signal(self, net: str) -> tuple[str, int]:
         m = re.match(r"^(.*)\[(\d+)(?::(\d+))?\]$", net)
         if m and net not in self.nl.nets and net not in self.nl.ports:     # bit or slice of a vector
-            base, _ = self.signal(m.group(1))
+            base, width = self.signal(m.group(1))
             hi = int(m.group(2))
             lo = int(m.group(3)) if m.group(3) is not None else hi
+            if hi >= width or lo > hi:
+                raise ValueError(f"invalid slice '{net}' of a {width}-bit signal")
             if lo == hi:
                 return f"{base}[{hi}]", 1
             return f"{base}[{hi}:{lo}]", hi - lo + 1
@@ -313,6 +318,33 @@ def _sel(net: str) -> str:
     return re.sub(r"([\[\]\*\?])", r"\\\1", net)
 
 
+def _cover_inputs(cfg: Config, nl: Netlist, inputs: dict) -> str:
+    """Restrict scalar wrapper inputs only for the existential clk2ff cover search."""
+    clocks = {c.port: f"clk_{c.name}" for c in cfg.clocks}
+    resets = {r.port for r in cfg.resets}
+    lines = ["  reg [31:0] ofcdc_step = 0;",
+             "  always @($global_clock) ofcdc_step <= ofcdc_step + 1'b1;",
+             "  always @(*) begin"]
+    for name, pattern in inputs.items():
+        port = nl.ports.get(name)
+        if not port or port.width != 1 or port.direction != "input" or name in resets:
+            raise ValueError(f"cover_inputs: expected scalar input or clock, got {name}")
+        signal = clocks.get(name, f"in_{name}")
+        if pattern == "toggle":
+            expr = "ofcdc_step[0]"
+        else:
+            changes = pattern if isinstance(pattern, dict) else {0: pattern}
+            if (0 not in changes or any(type(t) is not int or not 0 <= t < cfg.options.cover_depth
+                                        or type(v) is not int or v not in (0, 1)
+                                        for t, v in changes.items())):
+                raise ValueError(f"cover_inputs: invalid step or value for {name}")
+            expr = f"1'b{changes[0]}"
+            for step in sorted(changes)[1:]:
+                expr = f"(ofcdc_step >= {step} ? 1'b{changes[step]} : {expr})"
+        lines.append(f"    assume ({signal} == {expr});")
+    return "\n".join(lines + ["  end", ""])
+
+
 def build_job(cfg: Config, design: Design, nl: Netlist, check: Check, src_files: list[str],
               job_dir: Path, rtl_rel: str, assumptions: list[Assumption] | None = None,
               twin_of: str | None = None, baseline_of: str | None = None) -> Job:
@@ -334,17 +366,45 @@ def build_job(cfg: Config, design: Design, nl: Netlist, check: Check, src_files:
         verilog = [inst.verilog]
         covers = list(inst.covers)
         for k, m in enumerate(msi):
-            w = int(m["width"])
+            mixed = m.get("cover_mixed", False)
+            if type(mixed) is not bool or (mixed and "q" not in m):
+                raise ValueError("msi.cover_mixed needs a register selected by q and clock")
+            if "q" in m:
+                if "cell" in m or "width" in m or not m.get("clock") or not m.get("d"):
+                    raise ValueError("msi by q requires d and clock instead of cell and width")
+                clock = cfg.clock(m["clock"])
+                cell, w = nl.sampling_register(m["q"], m["d"], clock.port)
+                if mixed and w < 2:
+                    raise ValueError("msi.cover_mixed requires multiple bits")
+            else:
+                cell, w = m["cell"], int(m["width"])
             mo, mi = f"ofcdc_mo{k}", f"ofcdc_mi{k}"
             ctx.extra_ports += [(mo, w), (mi, w)]
-            msi_lines += [f"rename {m['cell']} ofcdc_msi_ff{k}",
+            msi_lines += [f"rename {cell} ofcdc_msi_ff{k}",
                           f"add -output {mo} {w}", f"add -input {mi} {w}",
                           f"connect -set {mo} {m['d']}", f"connect -port ofcdc_msi_ff{k} D {mi}"]
             verilog += [f"  wire ofcdc_msi_alt{k};",
+                        f"  wire ofcdc_msi_mixed{k};",
                         f"  ofcdc_msi_d #(.W({w}), .TICKS(OFCDC_TICKS)) msi_{k} (.msi_en(1'b1), "
-                        f".d({mo}), .d_seen({mi}), .msi_alt(ofcdc_msi_alt{k}));",
-                        f"  always @(*) if (ofcdc_init_done) c_msi{k}: cover (ofcdc_msi_alt{k});"]
+                        f".d({mo}), .d_seen({mi}), .msi_alt(ofcdc_msi_alt{k}), "
+                        f".msi_mixed(ofcdc_msi_mixed{k}));"]
+            # A combinational alternative need not have been sampled. Use the
+            # actual receiver edge when the binding supplies its clock.
+            alt, mix = f"ofcdc_msi_alt{k}", f"ofcdc_msi_mixed{k}"
+            if "q" in m:
+                # Store the sample in a flop. The ticks backend can lower
+                # gated flops but not edge-sensitive cover statements.
+                sampled = f"ofcdc_sampled{k}"
+                verilog += [f"  reg [1:0] {sampled} = 2'b00;",
+                            f"  always @(posedge {ctx.clock(clock.name)})",
+                            f"    {sampled} <= {ctx.act(clock.name)} ? {{{mix}, {alt}}} : 2'b00;"]
+                alt, mix = f"{sampled}[0]", f"{sampled}[1]"
+            sample = "always @(*) if (ofcdc_init_done)"
+            verilog.append(f"  {sample} c_msi{k}: cover ({alt});")
             covers.append(f"c_msi{k}")
+            if mixed:
+                verilog.append(f"  {sample} c_mixed{k}: cover ({mix});")
+                covers.append(f"c_mixed{k}")
         files = inst.lib_files + ([] if "ofcdc_msi_d.v" in inst.lib_files else ["ofcdc_msi_d.v"])
         inst = templates.Instance(files, "\n".join(verilog), inst.asserts, covers, inst.notes,
                                   script=inst.script)
@@ -490,24 +550,60 @@ def build_job(cfg: Config, design: Design, nl: Netlist, check: Check, src_files:
     for lf in dict.fromkeys(inst.lib_files):
         (job_dir / lf).write_text(templates.lib_text(lf), encoding="utf-8")
     models = cfg.options.time_models
+    selected_word = check.template == "en_stable" and "word_select" in check.params
+    slot = check.template == "fifo" and check.params.get("single_slot", False)
+    directed = selected_word or slot or check.template in ("consume_valid", "rv_hold", "rv_repeat")
+    indexed = cfg.options.indexed_capture if directed else {}
+    points = indexed.get("proof_cutpoints", []) if selected_word else []
+    guidance = indexed.get("cover_inputs", {})
+    witness = indexed.get("witness_bmc", False)
+    if witness and (not guidance or models != ["clk2ff"]):
+        raise ValueError("witness_bmc requires clk2ff and concrete cover inputs")
+    free_depth = cfg.options.stability_bmc_depth if check.template == "en_stable" else None
+    if free_depth is not None:
+        if guidance or check.params.get("cut") or msi_lines or inst.script or m5:
+            raise ValueError("stability_bmc_depth requires unmodified RTL and no cover_inputs")
+        witness = True
+    if (points or guidance) and (models != ["clk2ff"] or check.params.get("cut") or inst.script
+                                 or msi_lines or check.params.get("m5")):
+        raise ValueError("indexed_capture requires plain clk2ff checks without other abstractions")
+    if not isinstance(points, list) or not isinstance(guidance, dict):
+        raise ValueError("expected a proof_cutpoints list and a cover_inputs mapping")
+    for name in points:
+        if (not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z_][a-zA-Z_0-9.]*", name)
+                or name in nl.ports or name not in nl.nets):
+            raise ValueError(f"proof_cutpoints: expected a named internal wire, got {name}")
     for m in models:
-        (job_dir / f"wrapper_{m}.v").write_text(wrapper(cfg, nl, ctx, inst, m), encoding="utf-8")
+        rtl = wrapper(cfg, nl, ctx, inst, m)
+        (job_dir / f"wrapper_{m}.v").write_text(rtl, encoding="utf-8")
+        if guidance:
+            # Keep a physically separate wrapper. A proof must never see the stimulus.
+            guided = rtl.removesuffix("endmodule\n") + _cover_inputs(cfg, nl, guidance) + "endmodule\n"
+            (job_dir / f"wrapper_{m}_cover.v").write_text(guided, encoding="utf-8")
 
     o = cfg.options
     has_m5 = bool(check.params.get("m5"))
     cover_depth = o.m5_cover_depth if has_m5 and o.m5_cover_depth is not None else o.cover_depth
     prove_engine = o.m5_prove_engine if has_m5 and o.m5_prove_engine else o.prove_engine
     cover_engine = o.m5_cover_engine if has_m5 and o.m5_cover_engine else o.cover_engine
-    tasks = [f"{m}_{k}" for m in models for k in ("prove", "cover")]
+    kinds = ("prove", "cover", "witness") if witness else ("prove", "cover")
+    tasks = [f"{m}_{k}" for m in models for k in kinds]
     lines = ["# Generated by open-formal-cdc", f"# check: {check.name} ({check.template})", "", "[tasks]"]
     lines += tasks + ["", "[options]"]
     for m in models:
         lines += [f"{m}_prove: mode prove", f"{m}_cover: mode cover", f"{m}_cover: depth {cover_depth}"]
         if m == "clk2ff":
             lines += [f"{m}_prove: multiclock on", f"{m}_cover: multiclock on"]
+    if witness:
+        for m in models:
+            lines += [f"{m}_witness: mode bmc", f"{m}_witness: depth {free_depth or cover_depth}"]
+            if m == "clk2ff":
+                lines.append(f"{m}_witness: multiclock on")
     lines += [f"timeout {o.timeout}", "", "[engines]"]
     for m in models:
         lines += [f"{m}_prove: {prove_engine}", f"{m}_cover: {cover_engine}"]
+    if witness:
+        lines += [f"{m}_witness: {cover_engine}" for m in models]
     lines += ["", "[script]"]
     lines += read_commands(design, src_files)
     cut = [str(n) for n in check.params.get("cut") or []]
@@ -523,9 +619,13 @@ def build_job(cfg: Config, design: Design, nl: Netlist, check: Check, src_files:
     if inst.script:
         # submod skips modules with RTL memories; collect them without changing net names
         lines.append("memory_collect")
-    if ctx.exposures or cut or msi_lines or inst.script:
+    if ctx.exposures or cut or points or msi_lines or inst.script:
         lines.append(f"cd {design.top}")
         lines += msi_lines
+        if points:
+            for name in points:
+                lines.append(f"clk2ff_prove: select -assert-count 1 w:{name}")
+            lines.append("clk2ff_prove: cutpoint " + " ".join(f"w:{n}" for n in points))
         # 'state' abstracts selected flops at their own clock edges; 'value' is a
         # freer overapproximation. Proofs are sound; counterexamples and covers need
         # confirmation on a refined or full model.
@@ -534,18 +634,24 @@ def build_job(cfg: Config, design: Design, nl: Netlist, check: Check, src_files:
         lines += inst.script
         lines.append("cd ..")
     for m in models:
-        for k in ("prove", "cover"):
-            lines.append(f"{m}_{k}: read_verilog -formal {' '.join(dict.fromkeys(inst.lib_files))} wrapper_{m}.v")
+        for k in kinds:
+            suffix = "_cover" if guidance and k != "prove" else ""
+            lines.append(f"{m}_{k}: read_verilog -formal {' '.join(dict.fromkeys(inst.lib_files))} wrapper_{m}{suffix}.v")
     # memories become flops: AIGER and SMT witnesses then name the same signals
     lines += ["hierarchy -top ofcdc_top", "proc", "flatten", "memory_collect", "memory_map",
               "setundef -anyseq t:$buf", "opt_clean"]
     for m in models:
         if m == "ticks":
-            lines += [f"{m}_prove: formalff -declockgate", f"{m}_cover: formalff -declockgate"]
+            lines += [f"{m}_{k}: formalff -declockgate" for k in kinds]
     lines += ["opt_clean", "opt -full", "", "[files]"]
     lines += [f"{rtl_rel}/{f}" for f in src_files]
-    lines += list(dict.fromkeys(inst.lib_files)) + [f"wrapper_{m}.v" for m in models] + [""]
+    lines += [f"{name} {rtl_rel}/{name}" for name in design.headers]
+    lines += list(dict.fromkeys(inst.lib_files)) + [f"wrapper_{m}.v" for m in models]
+    if guidance:
+        lines.append("wrapper_clk2ff_cover.v")
+    lines.append("")
     (job_dir / "job.sby").write_text("\n".join(lines), encoding="utf-8")
     return Job(name=check.name, dir=job_dir, check=check, instance=inst,
                exposures={n: p for n, (p, _) in ctx.exposures.items()}, time_models=models,
-               assumes=[a.name for a in assumptions], twin_of=twin_of, baseline_of=baseline_of)
+               assumes=[a.name for a in assumptions], twin_of=twin_of, baseline_of=baseline_of,
+               proof_cutpoints=points, guided_cover=bool(guidance), witness_bmc=witness)

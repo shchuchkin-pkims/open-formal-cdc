@@ -1,10 +1,12 @@
 # CDC Verification Benchmarks
 
+The [paired channel suite](paired/README.md) adds a common source fixture for OFCDC, Jasper CDC and OpenCDC, a Yosys SAT oracle and VCD checks for MSB corruption and early relaunch. The directed scorer now distinguishes RTL mutations from the environment-only FIFO reset case. The full legacy score remains available for historical comparison.
+
 This directory contains a reproducible directed benchmark for Open Formal CDC and Cadence Jasper CDC, plus a plan for larger public RTL suites.
 
 The goal is to measure **which independent design faults are found**, with which false-positive cost, and at what runtime. Raw violation counts and generated-property counts are not comparable across tools and are not used as the primary score.
 
-Current tables: [directed suite](results/summary.md), [large synthetic and real-IP suite](large/results/summary.md).
+Current tables: [directed suite](results/summary.md), [large synthetic and real-IP suite](large/results/summary.md). Commands, tool versions, and artifact hashes are collected in the [public result manifest](results/public_manifest.json).
 
 ## 1. Test-suite structure
 
@@ -187,7 +189,42 @@ export PATH="/path/to/oss-cad-suite/bin:$PATH"
 
 Use `--case gray_sync/binary` to select one case and `--repeat 3` for three fresh-directory runs with median timing. The commercial module and version are explicit in `run.py`; adapt the module name when running on another installation.
 
-## 8. Repository layout
+## 8. Plassan FIFO scaling
+
+The public `plassan_fifo` example reproduces 35 depth/width combinations with a 128-bit source counter and independent clock gates. It is a control model inspired by the published experiment, not the original IBM RTL. Run:
+
+```bash
+.venv/bin/python tests/external/plassan_fifo.py --executor local --jobs 4
+```
+
+All 35 configurations are proven with the same explicit `state` cut on `counter` and with full proofs and covers after removing the abstraction. The sequential run takes 1218.89 s; per-case times are 9.94–112.97 s. Results: [summary](results/plassan_fifo_summary.md), [normalized JSON](results/plassan_fifo_results.json).
+
+## 9. OpenSPARC generated-clock modes
+
+The `ccu_divider` experiment uses the original OpenSPARC T2 divider and auxiliary cells from `mballance/sveditor-ref-designs` at commit `e41d2c5a8138bd0e981e0ccbaca91eeeea7cd1ca` (GPLv2). The fetcher keeps them in the ignored external cache. `examples/ccu_divider/ccu_divider_probe.sv` fixes `DIV` and adds one observable flip-flop clocked by `clkout`, because the standalone divider has no internal consumer of its clock output. The upstream RTL is not modified.
+
+```bash
+.venv/bin/python tests/external/ccu_divider.py --executor local
+```
+
+All 32 modes are recognized with one generated-clock source, only domain `a`, no crossings, and no warnings in 69.51 s sequentially. This is a structural clock-mode result, not a formal proof of division ratio or duty cycle. Results: [summary](results/ccu_divider_summary.md), [JSON](results/ccu_divider_results.json).
+
+## 10. Public crux/OpenTitan cases
+
+The `crux` experiment uses `jyrj/crux` at commit `692460bd3c562415ca4e1a33fa85274d26880609` (Apache-2.0). It covers the labeled `small` benchmark and the OpenTitan-derived `design_b1`/`design_b3` reproductions. External sources remain in the ignored cache.
+
+```bash
+.venv/bin/python tests/external/crux.py --executor local
+# Use --no-formal for structural analysis only, or --case small/b1/b3.
+```
+
+The small source needs a two-line compatibility copy: `per_usb_flag` and `aon_error_latch` are already output registers, so their duplicate `reg` declarations are removed. No logic changes are made. The `design_b1` constraints associate `fsm_err_o` with `clk_lc`, exposing the output crossing discussed in the upstream benchmark.
+
+The report scores each labeled root cause once, lists additional structural paths separately, and keeps M4 function-hazard counterexamples distinct from protocol and sufficient-condition checks. Safe labels in `ground_truth.yaml` are not treated as formal proofs; unused synchronizer chains removed by elaboration are reported as unavailable rather than passed.
+
+The recorded run finds 6/6 labeled root causes and produces all three targeted M4 counterexamples in 80.66 s sequentially. The small Gray property is proven. Its handshake and enable checks produce counterexamples under the stated input environment, so the upstream safe label requires a protocol assumption and is not presented as a formal proof. Results: [summary](results/crux_summary.md), [JSON](results/crux_results.json).
+
+## 11. Repository layout
 
 ```text
 benchmarks/

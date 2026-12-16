@@ -31,4 +31,4 @@ variants:
     params: {LOGIC: 1}
     options: {m5_group: true, m5_prove_engine: aiger rIC3,
               m5_cover_engine: smtbmc boolector, m5_cover_depth: 80}
-    expect: {m5_group_b: proven}
+    expect: {m5_group_b: proven, m5_q0: absent, m5_q1: absent}

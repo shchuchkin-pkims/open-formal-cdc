@@ -22,7 +22,9 @@ open-formal-cdc = "open_formal_cdc.cli:main"
 where = ["src"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests/unit", "tests/flow"]
+addopts = "--import-mode=importlib"
+norecursedirs = ["cache", "build", ".*", "__pycache__"]
 
 [tool.setuptools.package-data]
 open_formal_cdc = ["lib/*.v"]

@@ -22,12 +22,80 @@ def write(d, status, log):
     return d
 
 
+def test_indexed_proof_needs_concrete_evidence(tmp_path):
+    from open_formal_cdc.results import job_results
+    prove = write(tmp_path / "job_clk2ff_prove", "FAIL", LOG_FAIL)
+    cover = write(tmp_path / "job_clk2ff_cover", "PASS", "")
+    options = dict(proof_cutpoints=["producer"], guided_cover=True)
+
+    def status(**kw):
+        item, = job_results(tmp_path, ["clk2ff"], ["chk_g.c_change"], **kw)
+        return item
+
+    assert status().status == "cex"
+    assert status(**options).status == "unknown"
+    assert "requires concrete replay" in status(**options).detail
+    (prove / "status").write_text("PASS")
+    (prove / "logfile.txt").write_text("")
+    assert status(**options).status == "unknown"
+    (cover / "logfile.txt").write_text(LOG_COVER.splitlines()[0])
+    assert status(**options).status == "proven"
+    assert "free wires producer" in status(**options).detail
+    (cover / "status").write_text("TIMEOUT")
+    assert status(**options).status == "unknown"
+
+
 def test_parse_fail(tmp_path):
     r = parse_task(write(tmp_path / "job_ticks_prove", "FAIL 0 1\n", LOG_FAIL))
     assert r.status == "FAIL"
     assert r.failed == [("ofcdc_top.chk_g.p_gray", 6)]
     assert r.seconds == 3
     assert r.traces[0].endswith("job_ticks_prove/engine_0/trace.vcd")
+
+
+def test_smt_basecase_trace_excludes_induction(tmp_path):
+    log = ("summary: counterexample trace [induction]: induction.vcd\n" +
+           LOG_FAIL.replace("counterexample trace:", "counterexample trace [basecase]:"))
+    result = parse_task(write(tmp_path / "job_ticks_prove", "FAIL", log))
+    assert result.traces == [str(tmp_path / "job_ticks_prove/engine_0/trace.vcd")]
+
+
+def test_unconstrained_bmc_pass_is_not_a_proof(tmp_path):
+    from open_formal_cdc.results import job_results
+    prove = write(tmp_path / "job_ticks_prove", "TIMEOUT", "")
+    write(tmp_path / "job_ticks_cover", "PASS", LOG_COVER.splitlines()[0])
+    write(tmp_path / "job_ticks_witness", "PASS", "")
+
+    def outcome():
+        return job_results(tmp_path, ["ticks"], ["chk_g.c_change"], witness_asserts=["chk_g.p_gray"])[0]
+
+    assert outcome().status == "unknown" and "BMC: PASS" in outcome().detail
+    (prove / "status").write_text("PASS")
+    assert outcome().status == "proven"
+
+
+def test_directed_bmc_only_refutes(tmp_path):
+    from open_formal_cdc.results import job_results
+    prove = write(tmp_path / "job_clk2ff_prove", "TIMEOUT", "")
+    write(tmp_path / "job_clk2ff_cover", "PASS", LOG_COVER.splitlines()[0])
+    witness = write(tmp_path / "job_clk2ff_witness", "PASS", "")
+
+    def result(name="chk_g.p_gray"):
+        return job_results(tmp_path, ["clk2ff"], ["chk_g.c_change"], guided_cover=True,
+                           proof_cutpoints=["producer"], witness_asserts=[name])[0]
+
+    assert result().status == "unknown"
+    (witness / "status").write_text("FAIL")
+    (witness / "logfile.txt").write_text(LOG_FAIL.replace("job_ticks_prove", witness.name))
+    assert result().status == "error"
+    trace = witness / "engine_0/trace.vcd"
+    trace.parent.mkdir()
+    trace.write_text("$enddefinitions $end\n")
+    assert result("chk_other.p_gray").status == "error"
+    status = result()
+    assert status.status == "cex" and status.step == 6 and status.trace == str(trace)
+    (prove / "status").write_text("PASS")
+    assert result().status == "error" and "contradicts" in result().detail
 
 
 def test_parse_fail_without_step(tmp_path):

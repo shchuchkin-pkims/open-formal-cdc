@@ -6,7 +6,10 @@ import json
 from pathlib import Path
 
 # Deliberately restrict renaming to known signal fields.
-SIGNALS = {"hs_req": {"req", "ack"}, "en_stable": {"data", "enable", "word_select"}}
+SIGNALS = {"hs_req": {"req", "ack"}, "toggle_consumed": {"req", "consumed"},
+           "ring_step": {"signal", "advance", "reset"},
+           "rv_repeat": {"valid", "ready", "data", "start", "mode_signal"},
+           "consume_valid": {"consume", "valid"}, "en_stable": {"data", "enable", "word_select"}}
 
 
 def inventory(document, aliases):
@@ -18,11 +21,20 @@ def inventory(document, aliases):
             for field in SIGNALS.get(template, ()):
                 if field in params:
                     params[field] = aliases.get(params[field], params[field])
-            if template == "en_stable":
+            if template in ("en_stable", "consume_valid"):
+                if "enable_compare" in params:
+                    term = dict(params["enable_compare"])
+                    for key in ("counter", "limit"):
+                        term[key] = aliases.get(term[key], term[key])
+                    params["enable_compare"] = term
+                if "enable_table" in params:
+                    table = params["enable_table"]
+                    params["enable_table"] = dict(table, controls=[aliases.get(k, k) for k in table["controls"]])
                 terms = [dict(t, signal=aliases.get(t["signal"], t["signal"]))
                          for t in params.get("enable_terms", [])]
                 params["enable_terms"] = sorted(terms, key=lambda t: (t["signal"], t["active"]))
-                params.setdefault("enable_active", "high")
+                if template == "en_stable":
+                    params.setdefault("enable_active", "high")
             result[variant, template, json.dumps(params, sort_keys=True)] += 1
     return result
 

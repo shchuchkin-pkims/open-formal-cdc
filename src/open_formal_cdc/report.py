@@ -60,13 +60,15 @@ def text(result: RunResult, models: list[str]) -> str:
     details = []
     for o in result.outcomes:
         for m in o.models:
-            if m.status in ("cex", "vacuous", "error", "unknown") and m.detail:
+            if m.detail:
                 details.append(f"  {o.variant}/{o.check} [{m.model}]: {m.detail}"
                                + (f"\n    trace: {m.trace}" if m.trace else ""))
     if details:
         lines += ["", "Details:"] + details
+    lines.extend(f"MISSING: {v}/{key}" for v, key in result.missing_expected)
     n_exp = sum(1 for o in result.outcomes if o.ok is not None) + sum(1 for v in result.verdicts if v.ok is not None)
     n_ok = sum(1 for o in result.outcomes if o.ok) + sum(1 for v in result.verdicts if v.ok)
+    n_exp += len(result.missing_expected)
     lines += ["", f"Jobs: {len(result.outcomes)}; crossings: {len(result.verdicts)}; "
               f"as expected: {n_ok}/{n_exp}" + (f"; MISMATCHES: {result.mismatches}" if result.mismatches else "")]
     return "\n".join(lines)

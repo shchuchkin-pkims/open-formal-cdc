@@ -1,0 +1,281 @@
+{
+  "source": {
+    "repository": "https://github.com/jyrj/crux",
+    "commit": "692460bd3c562415ca4e1a33fa85274d26880609"
+  },
+  "cases": [
+    {
+      "case": "small",
+      "ok": true,
+      "seconds": 5.3924394329997085,
+      "counts": {
+        "ndff": 7,
+        "none": 3,
+        "mux_enable": 1,
+        "ndff_bus": 1
+      },
+      "warnings": [],
+      "crossings": {
+        "wdog_kick->u_wdog_sync.meta": {
+          "src": "wdog_kick",
+          "dst": "u_wdog_sync.meta",
+          "src_domain": "async",
+          "dst_domain": "aon_clk",
+          "scheme": "ndff",
+          "logic": "direct"
+        },
+        "cpu_status->gpio_out": {
+          "src": "cpu_status",
+          "dst": "gpio_out",
+          "src_domain": "sys_clk",
+          "dst_domain": "per_clk",
+          "scheme": "none",
+          "logic": "direct"
+        },
+        "usb_valid_r->per_usb_flag": {
+          "src": "usb_valid_r",
+          "dst": "per_usb_flag",
+          "src_domain": "usb_clk",
+          "dst_domain": "per_clk",
+          "scheme": "none",
+          "logic": "direct"
+        },
+        "u_uart_tx_pulse.src_level->u_uart_tx_pulse.u_sync.meta": {
+          "src": "u_uart_tx_pulse.src_level",
+          "dst": "u_uart_tx_pulse.u_sync.meta",
+          "src_domain": "sys_clk",
+          "dst_domain": "per_clk",
+          "scheme": "ndff",
+          "logic": "direct"
+        },
+        "gpio_in->cpu_status": {
+          "src": "gpio_in",
+          "dst": "cpu_status",
+          "src_domain": "per_clk",
+          "dst_domain": "sys_clk",
+          "scheme": "none",
+          "logic": "direct"
+        },
+        "dma_ack->dma_ack_sync1": {
+          "src": "dma_ack",
+          "dst": "dma_ack_sync1",
+          "src_domain": "usb_clk",
+          "dst_domain": "sys_clk",
+          "scheme": "ndff",
+          "logic": "direct"
+        },
+        "wakeup_event->u_wakeup_sync.meta": {
+          "src": "wakeup_event",
+          "dst": "u_wakeup_sync.meta",
+          "src_domain": "async",
+          "dst_domain": "sys_clk",
+          "scheme": "ndff",
+          "logic": "direct"
+        },
+        "usb_tx_data->usb_mask_sync1": {
+          "src": "usb_tx_data",
+          "dst": "usb_mask_sync1",
+          "src_domain": "usb_clk",
+          "dst_domain": "sys_clk",
+          "scheme": "ndff",
+          "logic": "combo"
+        },
+        "usb_valid_r->usb_mask_sync1": {
+          "src": "usb_valid_r",
+          "dst": "usb_mask_sync1",
+          "src_domain": "usb_clk",
+          "dst_domain": "sys_clk",
+          "scheme": "ndff",
+          "logic": "combo"
+        },
+        "dma_data->dma_data_out": {
+          "src": "dma_data",
+          "dst": "dma_data_out",
+          "src_domain": "sys_clk",
+          "dst_domain": "usb_clk",
+          "scheme": "mux_enable",
+          "logic": "direct"
+        },
+        "dma_req->req_usb_sync1": {
+          "src": "dma_req",
+          "dst": "req_usb_sync1",
+          "src_domain": "sys_clk",
+          "dst_domain": "usb_clk",
+          "scheme": "ndff",
+          "logic": "direct"
+        },
+        "u_fifo_ptr.gray_q->u_fifo_ptr.sync1": {
+          "src": "u_fifo_ptr.gray_q",
+          "dst": "u_fifo_ptr.sync1",
+          "src_domain": "sys_clk",
+          "dst_domain": "usb_clk",
+          "scheme": "ndff_bus",
+          "logic": "direct"
+        }
+      },
+      "reset_signals": [
+        {
+          "src": "per_rst_gen",
+          "dst_clock": "aon_clk",
+          "sync": false
+        }
+      ],
+      "expected": {
+        "B1": true,
+        "B2": true,
+        "B3": true,
+        "B4": true
+      },
+      "additional": [
+        "gpio_in->cpu_status"
+      ],
+      "formal": {
+        "hs_dma_req": {
+          "template": "hs_req",
+          "status": "cex"
+        },
+        "glitch_usb_mask_sync1": {
+          "template": "onechange",
+          "status": "cex"
+        },
+        "hazard_usb_mask_sync1": {
+          "template": "nohazard",
+          "status": "cex"
+        },
+        "conv_usb_mask_synced": {
+          "template": "onechange",
+          "status": "cex"
+        },
+        "en_dma_data__dma_data_out": {
+          "template": "en_stable",
+          "status": "cex"
+        },
+        "gray_u_fifo_ptr_gray_q": {
+          "template": "gray",
+          "status": "proven"
+        }
+      },
+      "m4": {
+        "hazard_usb_mask_sync1": "cex"
+      },
+      "safe_preserved": [
+        "S1",
+        "S2",
+        "S3",
+        "S6",
+        "S7"
+      ],
+      "safe_optimized_away": [
+        "S4",
+        "S5",
+        "S8"
+      ]
+    },
+    {
+      "case": "b1",
+      "ok": true,
+      "seconds": 9.330648742000449,
+      "counts": {
+        "ndff": 1,
+        "none": 2
+      },
+      "warnings": [],
+      "crossings": {
+        "state_q->ack_sync1": {
+          "src": "state_q",
+          "dst": "ack_sync1",
+          "src_domain": "g1",
+          "dst_domain": "g0",
+          "scheme": "ndff",
+          "logic": "combo"
+        },
+        "state_q->fsm_err_o": {
+          "src": "state_q",
+          "dst": "fsm_err_o",
+          "src_domain": "g1",
+          "dst_domain": "g0",
+          "scheme": "none",
+          "logic": "combo"
+        },
+        "token_hash_req->state_q": {
+          "src": "token_hash_req",
+          "dst": "state_q",
+          "src_domain": "g0",
+          "dst_domain": "g1",
+          "scheme": "none",
+          "logic": "combo"
+        }
+      },
+      "reset_signals": [],
+      "expected": {
+        "hash_done": true
+      },
+      "additional": [
+        "state_q->fsm_err_o",
+        "token_hash_req->state_q"
+      ],
+      "formal": {
+        "glitch_ack_sync1": {
+          "template": "onechange",
+          "status": "cex"
+        },
+        "hazard_ack_sync1": {
+          "template": "nohazard",
+          "status": "cex"
+        }
+      },
+      "m4": {
+        "hazard_ack_sync1": "cex"
+      }
+    },
+    {
+      "case": "b3",
+      "ok": true,
+      "seconds": 65.93959352899947,
+      "counts": {
+        "ndff": 2
+      },
+      "warnings": [],
+      "crossings": {
+        "u_count.cnt_q->err_sync1": {
+          "src": "u_count.cnt_q",
+          "dst": "err_sync1",
+          "src_domain": "g0",
+          "dst_domain": "g1",
+          "scheme": "ndff",
+          "logic": "combo"
+        },
+        "u_count.cnt_sec_q->err_sync1": {
+          "src": "u_count.cnt_sec_q",
+          "dst": "err_sync1",
+          "src_domain": "g0",
+          "dst_domain": "g1",
+          "scheme": "ndff",
+          "logic": "combo"
+        }
+      },
+      "reset_signals": [],
+      "expected": {
+        "cnt_err": true
+      },
+      "additional": [],
+      "formal": {
+        "glitch_err_sync1": {
+          "template": "onechange",
+          "status": "cex"
+        },
+        "hazard_err_sync1": {
+          "template": "nohazard",
+          "status": "cex"
+        },
+        "conv_error_flag": {
+          "template": "onechange",
+          "status": "cex"
+        }
+      },
+      "m4": {
+        "hazard_err_sync1": "cex"
+      }
+    }
+  ]
+}

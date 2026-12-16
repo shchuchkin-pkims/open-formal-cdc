@@ -46,3 +46,27 @@ class Netlist:
 
     def outputs(self) -> list[Port]:
         return [p for p in self.ports.values() if p.direction == "output"]
+
+    def sampling_register(self, q: str, d: str, clock: str) -> tuple[str, int]:
+        """Resolve an entire rising-edge capture register by its ordered Q and D."""
+        def bits(name):
+            for section in ("netnames", "ports"):
+                if name in self._mod.get(section, {}):
+                    return self._mod[section][name]["bits"]
+            raise ValueError(f"unknown sampling net {name!r}")
+
+        output, data, clk = bits(q), bits(d), bits(clock)
+        if (not output or len(output) != len(data) or len(clk) != 1 or
+                len(set(output)) != len(output) or not all(type(b) is int for b in output)):
+            raise ValueError(f"invalid sampling register width or Q bits for {q!r}")
+        matches = []
+        for name, cell in self._mod.get("cells", {}).items():
+            if cell["type"] not in ("$dff", "$adff", "$aldff"):
+                continue
+            pins = cell["connections"]
+            if (pins["Q"] == output and pins["D"] == data and pins["CLK"] == clk
+                    and int(str(cell["parameters"]["CLK_POLARITY"]), 2) == 1):
+                matches.append(name)
+        if len(matches) != 1:
+            raise ValueError(f"expected one rising-edge register Q={q}, D={d}, clock={clock}")
+        return matches[0], len(output)

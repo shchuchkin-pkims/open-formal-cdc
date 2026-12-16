@@ -68,7 +68,9 @@ def source_twins(x: Crossing, assumptions: list[Assumption], states: dict[str, s
 def crossing_verdict(x: Crossing, check_status: dict[str, str], check_assumes: dict[str, list[str]],
                      states: dict[str, str], twin_assumes: dict[str, list[str]],
                      advisory: set[str] | None = None, *,
-                     static_twins: list[str] | None = None) -> tuple[str, list[str], list[str]]:
+                     static_twins: list[str] | None = None,
+                     stability: set[str] | None = None,
+                     rings: set[str] | None = None) -> tuple[str, list[str], list[str]]:
     """Verdict, reasons and the closure of assumptions the crossing relies on."""
     deps: list[str] = []
 
@@ -94,6 +96,12 @@ def crossing_verdict(x: Crossing, check_status: dict[str, str], check_assumes: d
         return "no_scheme", ["no synchronization scheme"], deps
     advisory = advisory or set()
     cex = [c for c in x.checks if check_status.get(c) == "cex" and c not in advisory]
+    if cex and set(cex) <= set(x.channel_checks):
+        return "warning", [f"channel counterexample in {c}, failing field not localized" for c in cex], deps
+    if x.scheme == "mux_select" and cex and set(cex) <= (stability or set()):
+        return "warning", [f"selected data changed ({c}); check whether the receiver used it" for c in cex], deps
+    if x.scheme == "mux_reload" and cex and set(cex) <= (stability or set()):
+        return "warning", [f"reload input changed ({c}); review transaction ordering" for c in cex], deps
     if cex:
         return "unsafe", [f"counterexample in {c}" for c in cex], deps
     reasons = []
@@ -110,6 +118,10 @@ def crossing_verdict(x: Crossing, check_status: dict[str, str], check_assumes: d
             reasons.append(f"assumption {a} not verified")
     if reasons:
         return "unresolved", reasons, deps
+    if x.scheme == "mux_reload":
+        return "unresolved", ["reload stability alone does not establish transaction ordering"], deps
+    if rings and rings.intersection(x.checks):
+        return "warning", ["source ring step proven; receiver sampling coherence remains open"], deps
     if not x.checks and not x.assumptions:
         if x.scheme in STRUCTURAL_SCHEMES:
             return "structural", [f"scheme {x.scheme} accepted by structure"], deps
@@ -141,8 +153,10 @@ def model_dict(cfg: Config, variant: str, outcomes: list, verdicts: list[Verdict
                         for a in (cfg.assumptions if assumptions is None else assumptions)],
         "crossings": [{"name": x.name, "from": asdict(x.src), "to": asdict(x.dst),
                        "scheme": x.scheme, "checks": x.checks, "assumptions": x.assumptions,
+                       **({"channel_checks": x.channel_checks} if x.channel_checks else {}),
                        "structure": {k: v for k, v in asdict(sx[x.name]).items()
-                                     if k in ("stages", "enable", "enable_active", "enable_terms", "logic", "bits", "notes")}
+                                     if k in ("stages", "enable", "enable_active", "enable_terms", "enable_table",
+                                              "word_select", "word_index", "ring", "reload", "toggle", "logic", "bits", "notes")}
                        if x.name in sx else None,
                        **{k: v for k, v in asdict(vd).items() if k in ("verdict", "reasons", "relies_on", "static_twins")}}
                       for x in crossings for vd in verdicts if vd.crossing == x.name],

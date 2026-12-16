@@ -12,6 +12,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from open_formal_cdc.compare import (jasper_evidence as _jasper_evidence,
+                                     rtl_pairs,
                                      ofcdc_evidence as _ofcdc_evidence,
                                      score_fault as _score_fault)
 
@@ -141,6 +142,7 @@ def score_all(allow_partial: bool = False) -> dict:
     if missing and not allow_partial:
         raise FileNotFoundError("missing results: " + ", ".join(missing))
     return {"schema": 1, "suite": suite["name"], "cases": cases_out,
+            "rtl_pairs": rtl_pairs(RESULTS, suite),
             "totals": totals, "designs": by_design, "m4_ablation": ablation_totals,
             "missing": missing}
 
@@ -148,7 +150,14 @@ def score_all(allow_partial: bool = False) -> dict:
 def markdown(summary: dict) -> str:
     lines = ["# Directed CDC benchmark results", "",
              "Times are median wall-clock times of the recorded runs. Faults are scored by root cause.", ""]
-    lines += ["| Case | Tool | Faults found | Time | Evidence |", "|---|---|---:|---:|---|"]
+    lines += ["## Distinct RTL pairs", "", "The properties and environments can differ even with identical source files.", "",
+              "| Evidence | Open Formal CDC | Jasper CDC |", "|---|---:|---:|"]
+    for group, t in summary["rtl_pairs"]["groups"].items():
+        lines.append(f"| {group} | {t['ofcdc']}/{t['known']} | {t['jasper']}/{t['known']} |")
+    for fault, reason in summary["rtl_pairs"]["excluded"].items():
+        lines.append(f"\nExcluded {fault} ({reason}).")
+    lines += ["", "## Full suite including environment variants", "",
+              "| Case | Tool | Faults found | Time | Evidence |", "|---|---|---:|---:|---|"]
     for case in summary["cases"]:
         for tool in TOOLS:
             row = case["tools"][tool]

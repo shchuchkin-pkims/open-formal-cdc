@@ -54,12 +54,14 @@ module ofcdc_fifo #(parameter DW = 1, parameter DEPTH = 4, parameter TICKS = 1) 
         else ahead <= ahead - 1'b1;
       end
     end
-  always @(*)
+  always @(*) begin : check_transfer
+    // The peer's reset does not cancel a local transfer.
+    if (fire_w) p_no_overflow: assert (occ < DEPTH || fire_r);
+    if (fire_r) p_no_underflow: assert (occ > 0);
+    if (armed && !done && fire_r && ahead == 0) p_data: assert (rdat == tw);
     if (both) begin
-      if (fire_w) p_no_overflow: assert (occ < DEPTH || fire_r);
-      if (fire_r) p_no_underflow: assert (occ > 0);
-      if (armed && !done && fire_r && ahead == 0) p_data: assert (rdat == tw);
       c_full: cover (occ == DEPTH);
       c_tracked: cover (armed && done);
     end
+  end
 endmodule

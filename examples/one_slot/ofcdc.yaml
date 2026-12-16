@@ -1,0 +1,56 @@
+design:
+  top: one_slot
+  files: [one_slot.sv]
+clocks:
+  - {name: wr, port: clk_wr_i}
+  - {name: rd, port: clk_rd_i}
+resets:
+  - {clock: wr, port: rst_wr_i, active: high}
+  - {clock: rd, port: rst_rd_i, active: high}
+inputs:
+  - {clock: wr, port: send_i}
+  - {clock: wr, port: word_i}
+  - {clock: rd, port: take_i}
+checks:
+  - name: transfer
+    template: fifo
+    depth: 1
+    single_slot: true
+    bind_paths: true
+    wr_clock: wr
+    wr_data: word_i
+    wr_en: send_i
+    wr_ready: ready_o
+    rd_clock: rd
+    rd_data: word_o
+    rd_valid: valid_o
+    rd_en: take_i
+  - name: hold
+    template: rv_hold
+    valid: valid_o
+    ready: take_i
+    clock: rd
+    data: word_o
+options:
+  time_models: [ticks, clk2ff]
+  provenance: true
+  timeout: 35
+  cover_depth: 40
+variants:
+  base:
+    expect:
+      transfer: proven
+      hold: proven
+      hs_request: proven
+      hs_ack: absent
+      en_payload__word_o: proven
+      payload->word_o: safe
+  stale:
+    params: {SKIP: 1}
+    expect:
+      transfer: cex
+      hold: proven
+      hs_request: proven
+      hs_ack: absent
+      en_payload__word_o: proven
+      payload->word_o: warning

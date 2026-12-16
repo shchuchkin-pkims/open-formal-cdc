@@ -1,0 +1,55 @@
+# Same queue in RX and TX, without the upstream/downstream controllers.
+design:
+  top: spi_slave_dc_fifo
+  files:
+    - ../../cache/common_cells/src/onehot_to_bin.sv
+    - ../../cache/axi_slice_dc/src/dc_data_buffer.sv
+    - ../../cache/axi_slice_dc/src/dc_synchronizer.v
+    - ../../cache/axi_slice_dc/src/dc_full_detector.v
+    - ../../cache/axi_slice_dc/src/dc_token_ring.v
+    - ../../cache/axi_slice_dc/src/dc_token_ring_fifo_din.v
+    - ../../cache/axi_slice_dc/src/dc_token_ring_fifo_dout.v
+    - ../../cache/axi_spi_slave/spi_slave_dc_fifo.sv
+  params: {DATA_WIDTH: 32, BUFFER_DEPTH: 8}
+clocks:
+  - {name: w, port: clk_a}
+  - {name: r, port: clk_b}
+resets:
+  - {port: rstn_a, active: low, clock: w}
+  - {port: rstn_b, active: low, clock: r}
+inputs:
+  - {port: data_a, clock: w}
+  - {port: valid_a, clock: w}
+  - {port: ready_b, clock: r}
+checks:
+  - name: queue
+    template: fifo
+    wr_clock: w
+    wr_en: valid_a
+    wr_ready: ready_a
+    wr_data: data_a
+    rd_clock: r
+    rd_en: ready_b
+    rd_valid: valid_b
+    rd_data: data_b
+    # One slot separates an empty ring from a full one.
+    depth: 7
+    msi: &token_sampling
+      - q: u_dout.empty_synch.d_middle
+        d: u_dout.empty_synch.d_in
+        clock: r
+        cover_mixed: true
+  - name: sampled_token
+    template: nonew
+    src: u_din.write_tr.state
+    dst: u_dout.empty_synch.d_out
+    clocks: [w, r]
+    msi: *token_sampling
+options:
+  structural: false
+  msi_ablate: true
+  time_models: [ticks]
+  timeout: 360
+  cover_depth: 30
+  prove_engine: aiger rIC3
+  cover_engine: smtbmc boolector

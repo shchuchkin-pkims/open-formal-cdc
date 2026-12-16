@@ -21,7 +21,7 @@ EXPECT_VALUES = ("proven", "cex", "vacuous")
 VERDICTS = ("safe", "safe_assuming", "unsafe", "no_scheme", "structural", "unresolved", "note", "warning")
 ASSUMPTION_KINDS = ("constant", "static", "hamming1", "onehot0", "quasi_static", "clock_select", "protocol",
                     "trace_block")
-SCHEMES = ("none", "ndff", "ndff_bus", "gray_bus", "mux_enable", "handshake", "pulse_toggle",
+SCHEMES = ("none", "ndff", "ndff_bus", "gray_bus", "mux_enable", "mux_select", "mux_reload", "handshake", "pulse_toggle",
            "async_fifo", "reset_sync", "reset_domain", "clock_mux", "static", "user_cell", "external_sync")
 
 
@@ -35,6 +35,8 @@ class Design:
     files: list[Path]
     slang_args: list[str] = field(default_factory=list)
     params: dict[str, Any] = field(default_factory=dict)
+    # Paths relative to the staged RTL directory. Never compilation units.
+    headers: dict[str, Path] = field(default_factory=dict)
 
 
 @dataclass
@@ -96,6 +98,7 @@ class Crossing:
     structural_error: str | None = None  # exact mismatch found by structural analysis
     structural_warning: str | None = None  # review finding, not a proof of incorrect behavior
     structural_note: str | None = None     # reset-chain record, not a violation
+    channel_checks: list[str] = field(default_factory=list)  # observed at the full interface
 
 
 @dataclass
@@ -107,6 +110,9 @@ class Options:
     prove_engine: str = "abc pdr"
     cover_engine: str = "smtbmc"
     structural: bool = True    # find crossings and propose checks automatically
+    functional_capture: bool = False
+    toggle_checks: bool = False
+    ring_checks: bool = False
     clock_ratio: str = "free"  # free | periods (frequency ratios from clock periods)
     pulse_checks: bool = False # propose T-PULSE for single-bit synchronizers
     pulse_min_edges: int = 2   # destination edges a source value must be held for
@@ -123,6 +129,17 @@ class Options:
     rdc_checks: bool = False  # propose reset-domain capture checks for source/destination reset pairs
     clock_mux_checks: bool = False  # propose runt-phase checks for simple clock multiplexers
     provenance: bool = False     # optional provenance.json export; no effect on verdicts
+    indexed_capture: dict[str, Any] = field(default_factory=dict)
+    reload_checks: bool = False
+    stability_bmc_depth: int | None = None
+
+    def __post_init__(self):
+        # dataclasses.replace also validates per-variant overrides here.
+        depth = self.stability_bmc_depth
+        if depth is not None and (type(depth) is not int or depth < 1):
+            raise ConfigError("options.stability_bmc_depth must be a positive integer")
+        if type(self.reload_checks) is not bool:
+            raise ConfigError("options.reload_checks must be boolean")
 
 
 @dataclass
@@ -294,6 +311,7 @@ def parse_config(raw: dict, path: Path) -> Config:
         time_models=list(o.get("time_models", ["ticks"])),
         reset_steps=int(o.get("reset_steps", 4)),
         cover_depth=int(o.get("cover_depth", 40)),
+        stability_bmc_depth=o.get("stability_bmc_depth"),
         timeout=int(o.get("timeout", 300)),
         prove_engine=str(o.get("prove_engine", "abc pdr")),
         cover_engine=str(o.get("cover_engine", "smtbmc")),
@@ -314,7 +332,23 @@ def parse_config(raw: dict, path: Path) -> Config:
         rdc_checks=bool(o.get("rdc_checks", False)),
         clock_mux_checks=bool(o.get("clock_mux_checks", False)),
         provenance=bool(o.get("provenance", False)),
+        indexed_capture=o.get("indexed_capture", {}),
+        functional_capture=bool(o.get("functional_capture", False)),
+        toggle_checks=bool(o.get("toggle_checks", False)),
+        ring_checks=o.get("ring_checks", False),
+        reload_checks=o.get("reload_checks", False),
     )
+    indexed = options.indexed_capture
+    if type(options.ring_checks) is not bool:
+        raise ConfigError("options.ring_checks must be boolean")
+    keys = {"proof_cutpoints", "cover_inputs", "select_paths", "witness_bmc"}
+    if not isinstance(indexed, dict) or indexed.keys() - keys:
+        raise ConfigError(f"options.indexed_capture: expected keys from {sorted(keys)}")
+    for flag in ("select_paths", "witness_bmc"):
+        if type(indexed.get(flag, False)) is not bool:
+            raise ConfigError(f"options.indexed_capture.{flag} must be boolean")
+    if indexed.get("witness_bmc") and not indexed.get("cover_inputs"):
+        raise ConfigError("options.indexed_capture.witness_bmc requires cover_inputs")
     if options.clock_ratio not in ("free", "periods"):
         raise ConfigError("options.clock_ratio: expected free or periods")
     if options.clock_ratio == "periods":
@@ -386,10 +420,14 @@ def parse_config(raw: dict, path: Path) -> Config:
     base_expect.update({a.name: a.expect for a in assumptions if a.expect})
     base_expect.update({x.name: x.expect for x in crossings if x.expect})
     variants = [Variant(name="base", params={}, expect=base_expect)]
-    for vname, v in (raw.get("variants") or {}).items():
+    entries = (raw.get("variants") or {}).items()
+    for vname, v in sorted(entries, key=lambda item: item[0] != "base"):
         v = v or {}
         exp = dict(variants[0].expect)
         for k, val in (v.get("expect") or {}).items():
+            if val == "absent" and options.structural and k not in target_names:
+                exp[k] = val
+                continue
             if k not in target_names and not options.structural:
                 raise ConfigError(f"variants.{vname}.expect: unknown check '{k}'")
             if k not in check_names | assumption_names and val not in VERDICTS + EXPECT_VALUES:
@@ -444,6 +482,9 @@ def variant_config(cfg: Config, variant: Variant) -> Config:
         raise ConfigError(f"variants.{variant.name}.options: unknown options {bad}")
     c = copy.copy(cfg)
     c.options = dataclasses.replace(cfg.options, **variant.options)
+    models = c.options.time_models
+    if not models or not isinstance(models, list) or any(m not in TIME_MODELS for m in models):
+        raise ConfigError(f"variant '{variant.name}': invalid time_models")
     c.resets = [dataclasses.replace(r, **variant.resets.get(r.port, {})) for r in cfg.resets]
     if c.options.clock_ratio == "periods" and any(not k.period for k in c.clocks):
         raise ConfigError(f"variants.{variant.name}: clock_ratio = periods needs a period for every clock")

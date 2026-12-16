@@ -64,6 +64,19 @@ def test_handshake_mux():
     assert h["data"] == ["u_tx.data->u_rx.data_out"]
 
 
+def test_unrelated_mux_in_same_domains_does_not_inherit_handshake():
+    design = json.loads((DATA / "handshake_mux.json").read_text())
+    module = design["modules"]["handshake_mux"]
+    module["ports"]["local_enable"] = {"direction": "input", "bits": [10001]}
+    module["netnames"]["local_enable"] = {"bits": [10001]}
+    module["cells"]["$procmux$1"]["connections"]["S"] = [10001]
+    inputs = [Input("go", "a"), Input("din", "a"), Input("local_enable", "b")]
+    st = analyze(Graph.from_json(design, "handshake_mux"), CLOCKS, inputs, RESETS)
+    assert st.handshakes[0]["data"] == []
+    x = next(x for x in to_config(st, {"a", "b"})[0] if x.scheme == "mux_enable")
+    assert x.checks == ["en_u_tx_data__u_rx_data_out"]
+
+
 def test_static_cfg_no_scheme():
     st = run("static_cfg", "static_cfg", [Input("wr", "a"), Input("wdata", "a")])
     (x,) = st.crossings

@@ -1,0 +1,207 @@
+{
+  "paired_runs": 144,
+  "simulations": 288,
+  "by_design": {
+    "original": {
+      "scenarios": 72,
+      "repeated_by_direction": {},
+      "samples": [
+        {
+          "design": "original",
+          "case": "6_10_1_1_clear",
+          "repeated": [],
+          "events": [
+            [
+              2471,
+              "rsp_in",
+              "211223344"
+            ],
+            [
+              2478,
+              "req_in",
+              "101aabbccdd"
+            ],
+            [
+              2592,
+              "before",
+              "11"
+            ],
+            [
+              2598,
+              "clear",
+              "1"
+            ],
+            [
+              5004,
+              "resume",
+              "00"
+            ],
+            [
+              5406,
+              "req_in",
+              "00233445566"
+            ],
+            [
+              5411,
+              "rsp_in",
+              "1778899aa"
+            ],
+            [
+              5466,
+              "rsp_out",
+              "1778899aa"
+            ],
+            [
+              5491,
+              "req_out",
+              "00233445566"
+            ],
+            [
+              5531,
+              "rsp_in",
+              "3fedcba98"
+            ],
+            [
+              5538,
+              "req_in",
+              "1fc01234567"
+            ],
+            [
+              5586,
+              "rsp_out",
+              "3fedcba98"
+            ],
+            [
+              5631,
+              "req_out",
+              "1fc01234567"
+            ],
+            [
+              6120,
+              "done",
+              "00"
+            ]
+          ]
+        }
+      ]
+    },
+    "mutant": {
+      "scenarios": 72,
+      "repeated_by_direction": {
+        "req": 72,
+        "rsp": 72
+      },
+      "samples": [
+        {
+          "design": "mutant",
+          "case": "6_10_1_1_clear",
+          "repeated": [
+            "req",
+            "rsp"
+          ],
+          "events": [
+            [
+              2471,
+              "rsp_in",
+              "211223344"
+            ],
+            [
+              2478,
+              "req_in",
+              "101aabbccdd"
+            ],
+            [
+              2592,
+              "before",
+              "11"
+            ],
+            [
+              2598,
+              "clear",
+              "1"
+            ],
+            [
+              5004,
+              "resume",
+              "00"
+            ],
+            [
+              5406,
+              "req_in",
+              "00233445566"
+            ],
+            [
+              5411,
+              "rsp_in",
+              "1778899aa"
+            ],
+            [
+              5466,
+              "rsp_out",
+              "1778899aa"
+            ],
+            [
+              5491,
+              "req_out",
+              "00233445566"
+            ],
+            [
+              5531,
+              "rsp_in",
+              "3fedcba98"
+            ],
+            [
+              5538,
+              "req_in",
+              "1fc01234567"
+            ],
+            [
+              5586,
+              "rsp_out",
+              "1778899aa"
+            ],
+            [
+              5631,
+              "req_out",
+              "00233445566"
+            ],
+            [
+              6120,
+              "done",
+              "00"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "sources": {
+    "original": {
+      "tc_sync.sv": "4e5155a2a8b3794ce9a9dc8220669b4ac28fa9155f29e1eb9cb198bf1a6aa416",
+      "tc_clk.sv": "93e9747504fa1da6473560341febbfae6c5e917768633a84fc9ef12299293207",
+      "sync.sv": "cc7605468d124b0af0d4b2d17323ade1f4093bc96999fab037b9dacac5fe5956",
+      "cdc_reset_ctrlr_pkg.sv": "6aa61392209fd23d5b25684b693a7c0a6369c0b4fb403b3276970f2cac2c660a",
+      "cdc_4phase.sv": "6ba8ed945b14d4107b2dd55aa17c3f9644dc4e4ce51c4920c0829e8b3c32d5ee",
+      "cdc_reset_ctrlr.sv": "043f632f5769e69ab8f8381f2b1a2b355747fc627da028ccab5c69983a06db65",
+      "cdc_2phase_clearable.sv": "417afdd9fed7ef030cd6eb7605911f6afadcfd4af303644a97c32d26eacaf875",
+      "dm_pkg.sv": "ddd883331359926221f593a853b62a21537ecf7a9ffa7427e845ac1d03c32487",
+      "dmi_cdc.sv": "85bff5443ad0e19aa5f7dcfcc3054901e6d2a4e364cde8c3ba3db329fa093c1d",
+      "ofcdc_inc/0/common_cells/registers.svh": "a4e19da894564fd30a4dec4ca8466d181592c9202be2bf124fc4caa82b432d25",
+      "recovery_tb.sv": "f524a9d4e33a91d202fd297cd32c6837d80b8e5fa607cce1f700812a43415e27"
+    },
+    "mutant": {
+      "tc_sync.sv": "4e5155a2a8b3794ce9a9dc8220669b4ac28fa9155f29e1eb9cb198bf1a6aa416",
+      "tc_clk.sv": "93e9747504fa1da6473560341febbfae6c5e917768633a84fc9ef12299293207",
+      "sync.sv": "cc7605468d124b0af0d4b2d17323ade1f4093bc96999fab037b9dacac5fe5956",
+      "cdc_reset_ctrlr_pkg.sv": "6aa61392209fd23d5b25684b693a7c0a6369c0b4fb403b3276970f2cac2c660a",
+      "cdc_4phase.sv": "6ba8ed945b14d4107b2dd55aa17c3f9644dc4e4ce51c4920c0829e8b3c32d5ee",
+      "cdc_reset_ctrlr.sv": "043f632f5769e69ab8f8381f2b1a2b355747fc627da028ccab5c69983a06db65",
+      "cdc_2phase_clearable.sv": "d4d1de473526f04eb98a65ef66725d368fdef588cb1c0e2d98c35f43193bc50b",
+      "dm_pkg.sv": "ddd883331359926221f593a853b62a21537ecf7a9ffa7427e845ac1d03c32487",
+      "dmi_cdc.sv": "85bff5443ad0e19aa5f7dcfcc3054901e6d2a4e364cde8c3ba3db329fa093c1d",
+      "ofcdc_inc/0/common_cells/registers.svh": "a4e19da894564fd30a4dec4ca8466d181592c9202be2bf124fc4caa82b432d25",
+      "recovery_tb.sv": "f524a9d4e33a91d202fd297cd32c6837d80b8e5fa607cce1f700812a43415e27"
+    }
+  },
+  "events_sha256": "5732b002c86784ab55faf7b05c143bb222d4a0343f8b0c84b2f88b9744e5a0f9"
+}

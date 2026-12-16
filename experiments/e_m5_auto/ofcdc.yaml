@@ -33,3 +33,4 @@ variants:
     expect: {m5_sync_q: proven}
   enabled:
     params: {ENABLED: 1}
+    expect: {m5_sync_q: absent}
