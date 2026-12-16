@@ -76,3 +76,59 @@ def test_no_word_claim_for_invalid_or_unsupported_cones(index, port, replacement
 def test_bad_table_rejected(table):
     with pytest.raises(TemplateError):
         get("en_stable")("x", dict(data="word", enable_table=table), Context())
+
+
+@pytest.mark.parametrize("op,left,right,truth", [
+    ("$eq", [3, 4], ["1", "0"], 2),
+    ("$ne", [3, 4], ["1", "0"], 13),
+    ("$logic_or", [3, "0"], [4], 14),
+    ("$logic_and", [3], [4, "0"], 8),
+    ("$logic_not", [3, 4], [], 1),
+])
+def test_boolean_operands_match_independent_decoder(op, left, right, truth):
+    module = fixture()
+    gate = module["cells"]["3"]
+    gate["type"] = op
+    gate["connections"] = {"A": left, "Y": [6]}
+    if right:
+        gate["connections"]["B"] = right
+    else:
+        del gate["port_directions"]["B"]
+    x, checks = analyze_fixture(module)
+    assert x.enable_table == {"controls": ["u", "v"], "value": truth}
+    path = {"structure": {"bits": x.bits}, "to": {"signal": x.dst}}
+    assert verify_capture(module, [], path, checks[0].params) is None
+
+
+def test_unequal_width_comparison_does_not_invent_extension():
+    module = fixture()
+    gate = module["cells"]["3"]
+    gate["type"] = "$eq"
+    gate["connections"].update(A=[3, 4], B=["1"])
+    assert not analyze_fixture(module)[1]
+
+
+@pytest.mark.parametrize("fixed,active_low,accepted", [
+    ({}, True, False), ({"reset": ("a", 1)}, True, False),
+    ({"reset": ("b", 1)}, True, True), ({"reset": ("b", 0)}, False, True),
+    ({"reset": ("b", 0)}, True, False)])
+def test_only_declared_initial_destination_reset_is_constant(fixed, active_low, accepted):
+    m = fixture()
+    m["ports"]["reset"] = m["netnames"]["reset"] = dict(bits=[81], direction="input")
+    m["cells"]["1"]["connections"]["D"] = [82, 83]
+    a, b = ["0", "0"], [50, 51]
+    if not active_low:
+        a, b = b, a
+    m["cells"]["8"] = dict(type="$mux", connections=dict(A=a, B=b, S=[81], Y=[82, 83]),
+                           port_directions=dict(A="input", B="input", S="input", Y="output"))
+    graph = Graph.from_json({"modules": {"top": m}}, "top")
+    st = analyze(graph, [Clock("a", "a"), Clock("b", "b")],
+                 [Input("u", "b"), Input("v", "b")], {"reset"},
+                 initial_resets=fixed, functional_capture=True)
+    x, = st.crossings
+    assert bool(x.enable_table) == accepted
+    if accepted:
+        _, checks, _ = to_config(st, {"a", "b"})
+        path = {"structure": {"bits": x.bits}, "to": {"signal": x.dst}}
+        resets = [dict(port="reset", active_low=active_low)]
+        assert verify_capture(m, resets, path, checks[0].params) is None

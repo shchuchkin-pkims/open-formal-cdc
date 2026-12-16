@@ -136,17 +136,19 @@ Open Formal CDC is a research prototype. The comparisons below describe the reco
 
 ## Benchmarks
 
+The [capture experiments](benchmarks/README.md#capture-experiments) test automatic property generation on eight public RTL projects. A separate driver compares Jasper FPV and SymbiYosys on a shared event model with an explicit stability requirement. The requirement observes the source word and capture condition, so it does not check the receiver's implementation or prove delivery.
+
 For the [paired RTL experiment](benchmarks/paired/README.md) run the same eight-bit channel in four Boolean implementations with and without an MSB fault. The new options `functional_capture` and `toggle_checks` are opt-in. A SAT check of the next-state equation is separate from the temporal proof.
 
-The [directed comparison](benchmarks/results/summary.md) separates **12 distinct RTL changes** from the environment-only case `async_fifo/read_reset`. That case uses the same RTL as its control. Only the open runner allows a subsequent read reset.
+The [directed comparison](benchmarks/results/summary.md) scores **12 fault labels across 11 distinct RTL pairs**. The `glitch_conv/binary` pair has two labels. The environment-only case `async_fifo/read_reset` uses the same RTL as its control. Only the open runner allows a subsequent read reset.
 
-| Evidence for distinct RTL changes | Open Formal CDC | Jasper CDC |
+| Fault labels for distinct RTL pairs | Open Formal CDC | Jasper CDC |
 |---|---:|---:|
 | Property violation | 6/6 | 6/6 |
-| Functional violation | 3/3 | 2/3 |
+| Functional category | 3/3 | 2/3 |
 | Sufficient condition violated | 3/3 | 0/3 |
 
-A sufficient-condition failure alone does not establish a functional defect. The tools use different native checks. The historical totals below include the environment-only case.
+The [scoring rules](benchmarks/suite.json) accept different kinds of evidence. For two functional labels, Jasper CDC produced structural reconvergence warnings and Open Formal CDC produced counterexamples in a digital delay model. A sufficient-condition failure alone does not establish a functional defect. The historical totals below include the environment-only case.
 
 The directed v2 suite contains 19 variants: 7 known-good controls and 12 faulty variants with 13 independent CDC/RDC faults. Both tools processed the same generated RTL in three fresh-directory runs. Each cell below shows **faults found; total median time for all variants of that design**.
 
@@ -195,7 +197,7 @@ The pinned public crux suite finds **6/6 labeled root causes**: four in `small`,
 
 ## Project status
 
-The latest open-tool regression passed **369 tests** on Python 3.12.3, Yosys 0.71+50 and SBY v0.71-7-gb21f778. This includes 298 unit tests and 71 flow tests. The [peer-reset tests](tests/flow/test_fifo_peer_reset.py) exercise both FIFO monitors in both sampling modes. Eight legal schedules pass and twelve illegal schedules produce the expected assertion and a trace at step 8.
+The extended capture decoder passed **380 tests** on Python 3.12.3, Yosys 0.71+50 and SBY v0.71-7-gb21f778. This includes 309 unit tests and 71 flow tests. The initial benchmark runs used the earlier e348573 revision. The [peer-reset tests](tests/flow/test_fifo_peer_reset.py) exercise both FIFO monitors in both sampling modes. Eight legal schedules pass and twelve illegal schedules produce the expected assertion and a trace at step 8.
 
 The [external validation log](docs/validation.md) records the separate CDC, RDC and clock-mux suites. Run both commands below to include the flow tests. They are skipped unless `OFCDC_EXECUTOR` is set.
 

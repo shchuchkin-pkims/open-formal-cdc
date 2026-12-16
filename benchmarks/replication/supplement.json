@@ -1,0 +1,104 @@
+{
+  "raj": {
+    "repo": "RAJ-07-RAJ/CDC_TECHNIQUES",
+    "rev": "df4a535a4758281f2c4ffac6390f20d9bcaae2ec",
+    "root": "CDC_TECHNIQUES",
+    "top": "handshake_cdc_top",
+    "clocks": [
+      "clk_a",
+      "clk_b"
+    ],
+    "resets": [
+      "-rstn"
+    ],
+    "inputs": [
+      "send",
+      "data_in"
+    ],
+    "source": "data_reg",
+    "dest": "data_out",
+    "files": {
+      "HANDSHAKE_SYNC/RTL/sync_2ff.v": "f3939eb9c713e876012e06a2a0a0ad2787f15a10abf0454a5ad9734f0f32dfdc",
+      "HANDSHAKE_SYNC/RTL/sender_domain.v": "c3f271a8557c895aed4ec68051186c7717ee1334463304ee45601b575caa1a1f",
+      "HANDSHAKE_SYNC/RTL/receiver_domain.v": "3583cc3b632fd0a23df183fac5b9b5c0aeced6789f5aa0484a79145a42ab1585",
+      "HANDSHAKE_SYNC/RTL/handshake_cdc_top.v": "c48f41974a00cda14ec64c540e70c04302a3d68e9accdf5810632bb376c42146"
+    },
+    "before": "if(send && !req) begin",
+    "after": "data_reg <= data_reg ^ 8'h80;\n        if(send && !req) begin"
+  },
+  "long": {
+    "repo": "longnt1241/CDC-Handshake-Synchronizer",
+    "rev": "e27e21abf7fe5d1dc47d552c1fcfcb59ca615154",
+    "root": "CDC-Handshake-Synchronizer",
+    "top": "cdc_4phase_hs",
+    "clocks": [
+      "i_clk",
+      "o_clk"
+    ],
+    "resets": [
+      "-i_rstn",
+      "-o_rstn"
+    ],
+    "inputs": [
+      "i_valid",
+      "i_data"
+    ],
+    "source": "data_sync",
+    "dest": "o_data",
+    "files": {
+      "sync_4phase/sync_4phase.v": "9548bd119ecedbb6ea9cb619c2934e00fd8dcca559917a42da66eff58aa384ee"
+    },
+    "before": "if(~busy & i_valid) begin",
+    "after": "data_sync <= data_sync ^ 8'h80;\n    if(~busy & i_valid) begin"
+  },
+  "four": {
+    "repo": "insane1011/4-Phase-Handshake-CDC-Synchronizer-with-Verilog-UVM-Verification",
+    "rev": "6435464cf41575b2aa0dbec7c92e759b9bcde9e1",
+    "root": "4-Phase-Handshake-CDC-Synchronizer-with-Verilog-UVM-Verification",
+    "top": "cdc_handshake",
+    "clocks": [
+      "clk_a",
+      "clk_b"
+    ],
+    "resets": [
+      "-rst_a_n",
+      "-rst_b_n"
+    ],
+    "inputs": [
+      "data_valid_in",
+      "data_in"
+    ],
+    "source": "data_hold",
+    "dest": "data_out",
+    "files": {
+      "sync_2ff.v": "5b4c02601a372ef6029f480630f6bd85c5964b50ae2545cdfa9937c3946f7174",
+      "cdc_handshake.v": "175a55bb8d847117f20ae0131e642ef8e98aca2424dca31dafd01ca6eb76fd24"
+    },
+    "before": "case (sender_state)",
+    "after": "data_hold <= data_hold ^ 8'h80;\n            case (sender_state)"
+  },
+  "sai": {
+    "repo": "saibhanutejaswini/Design-and-verification-of-CDC",
+    "rev": "7fc442f928b21e2fbed7903ebfe1cd68a74a4a05",
+    "root": "Design-and-verification-of-CDC",
+    "top": "handshake_cdc",
+    "clocks": [
+      "src_clk",
+      "dst_clk"
+    ],
+    "resets": [
+      "-rst_n"
+    ],
+    "inputs": [
+      "src_valid",
+      "src_data"
+    ],
+    "source": "data_hold",
+    "dest": "dst_data",
+    "files": {
+      "design.sv": "30a0771afe71e4bd664047a7ae5e20093fd606b28c921a6097a4df58e1986b94"
+    },
+    "before": "case (src_state)",
+    "after": "data_hold <= data_hold ^ 8'h80;\n            case (src_state)"
+  }
+}

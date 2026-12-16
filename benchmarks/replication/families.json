@@ -1,0 +1,162 @@
+{
+  "moaz": {
+    "repo": "moaz-kh/cdc_lib",
+    "rev": "0b9571904f9a9628012720d0178c99af391e6b9a",
+    "root": "cdc_lib",
+    "top": "cdc_handshake",
+    "clocks": [
+      "i_src_clk",
+      "i_dst_clk"
+    ],
+    "resets": [
+      "-i_src_rst_n",
+      "-i_dst_rst_n"
+    ],
+    "inputs": [
+      "i_src_data",
+      "i_src_valid"
+    ],
+    "source": "data_hold",
+    "dest": "o_dst_data",
+    "files": {
+      "sources/include/cdc_config.svh": "a433c8e3dae893999e9b6e2ad4486108b3811b7f966702b1480a97119e93128a",
+      "sources/rtl/cdc_bit.sv": "bd0e927eaa3e1987f4e4d9999f17d5c71f8fff4ab80a1432683f11589ceebe7a",
+      "sources/rtl/cdc_handshake.sv": "92d5f945acae5e42aef463319d77c9efc30dc9f05bf5b92641244a5f6cc95476"
+    },
+    "before": "if (i_src_valid && o_src_ready) begin",
+    "after": "data_hold <= data_hold ^ 8'h80;\n            if (i_src_valid && o_src_ready) begin"
+  },
+  "raj": {
+    "repo": "RAJ-07-RAJ/CDC_TECHNIQUES",
+    "rev": "df4a535a4758281f2c4ffac6390f20d9bcaae2ec",
+    "root": "CDC_TECHNIQUES",
+    "top": "handshake_cdc_top",
+    "clocks": [
+      "clk_a",
+      "clk_b"
+    ],
+    "resets": [
+      "-rstn"
+    ],
+    "inputs": [
+      "send",
+      "data_in"
+    ],
+    "source": "data_reg",
+    "dest": "data_out",
+    "files": {
+      "HANDSHAKE_SYNC/RTL/sync_2ff.v": "f3939eb9c713e876012e06a2a0a0ad2787f15a10abf0454a5ad9734f0f32dfdc",
+      "HANDSHAKE_SYNC/RTL/sender_domain.v": "c3f271a8557c895aed4ec68051186c7717ee1334463304ee45601b575caa1a1f",
+      "HANDSHAKE_SYNC/RTL/receiver_domain.v": "3583cc3b632fd0a23df183fac5b9b5c0aeced6789f5aa0484a79145a42ab1585",
+      "HANDSHAKE_SYNC/RTL/handshake_cdc_top.v": "c48f41974a00cda14ec64c540e70c04302a3d68e9accdf5810632bb376c42146"
+    },
+    "before": "if(send && !req) begin",
+    "after": "data_reg <= data_reg ^ 8'h80;\n        if(send && !req) begin"
+  },
+  "naik": {
+    "repo": "niharikanaik123/CDC-Handshake",
+    "rev": "5800ad8fba12a21142b830d1ce4a2efc66fdb39e",
+    "root": "CDC-Handshake",
+    "top": "cdc_handshake_top",
+    "clocks": [
+      "clk_A",
+      "clk_B"
+    ],
+    "resets": [
+      "+rst_A",
+      "+rst_B"
+    ],
+    "inputs": [
+      "start",
+      "data_A"
+    ],
+    "source": "data_hold",
+    "dest": "data_B",
+    "files": {
+      "RTL/cdc_source.v": "d1ea380432f906aef1ace33064e4020ca7b949409f6e75922e28c9e85a046581",
+      "RTL/cdc_destination.v": "0634fcf67948f5495110794f9385fdc05b2adab4e37ba84fde93423ac84e82ea",
+      "RTL/cdc_handshake_top.v": "75c19d9ba4bee9292e012de34afe6855144b9726a7af9cd19b8cff49463cd7dc"
+    },
+    "before": "data_hold <= data_A;",
+    "after": "data_hold <= data_A;\n        else data_hold <= data_hold ^ 8'h80;"
+  },
+  "sherpa": {
+    "repo": "sean-galloway/RTLDesignSherpa",
+    "rev": "7b1090405c850189c9a8777918b3917cdebb9856",
+    "root": "RTLDesignSherpa",
+    "top": "cdc_2_phase_handshake",
+    "clocks": [
+      "clk_src",
+      "clk_dst"
+    ],
+    "resets": [
+      "-rst_src_n",
+      "-rst_dst_n"
+    ],
+    "inputs": [
+      "src_valid",
+      "src_data",
+      "b:dst_ready"
+    ],
+    "source": "r_src_data_hold",
+    "dest": "dst_data",
+    "files": {
+      "rtl/amba/includes/reset_defs.svh": "cbc23cc4eeed092d8ddc3e18783bd45e45c0d654cc105afa3a99d60f3245f416",
+      "rtl/cdc/cdc_2_phase_handshake.sv": "beb48049a014fd575e84b431ffcb10dfdc460c0ce1e54f66889a5661c68aed2e"
+    },
+    "before": "unique case (r_src_state)",
+    "after": "r_src_data_hold <= r_src_data_hold ^ 8'h80;\n            unique case (r_src_state)"
+  },
+  "long": {
+    "repo": "longnt1241/CDC-Handshake-Synchronizer",
+    "rev": "e27e21abf7fe5d1dc47d552c1fcfcb59ca615154",
+    "root": "CDC-Handshake-Synchronizer",
+    "top": "cdc_4phase_hs",
+    "clocks": [
+      "i_clk",
+      "o_clk"
+    ],
+    "resets": [
+      "-i_rstn",
+      "-o_rstn"
+    ],
+    "inputs": [
+      "i_valid",
+      "i_data"
+    ],
+    "source": "data_sync",
+    "dest": "o_data",
+    "files": {
+      "sync_4phase/sync_4phase.v": "9548bd119ecedbb6ea9cb619c2934e00fd8dcca559917a42da66eff58aa384ee"
+    },
+    "before": "if(~busy & i_valid) begin",
+    "after": "data_sync <= data_sync ^ 8'h80;\n    if(~busy & i_valid) begin"
+  },
+  "dpretet": {
+    "repo": "dpretet/cdc",
+    "rev": "4f5d1c4f86e6e6f9cd7912e502d07de0c2a817c6",
+    "root": "cdc",
+    "top": "bus_adapter",
+    "clocks": [
+      "aclk_i",
+      "aclk_o"
+    ],
+    "resets": [
+      "-arstn_i",
+      "-arstn_o"
+    ],
+    "inputs": [
+      "offer",
+      "payload"
+    ],
+    "source": "held",
+    "dest": "tdata_o",
+    "files": {
+      "src/ffd_synchro.v": "841f0c6f6e36764ee16f854b2ec0c82b895a0143c94cd111fe9d56bce3b5baa3",
+      "src/hsk_pulse_synchro.v": "c746681717152815837199986d1ce3fddc6c12b59188ab247dde2295149f7583",
+      "src/data_bus_synchro.v": "8e57248d9e0763c66108c660fbb2b98a5ed47d32647d6af70998c9888fbe97df"
+    },
+    "before": "held <= payload;",
+    "after": "held <= payload;\n    end else begin\n      held <= held ^ 8'h80;"
+  }
+}

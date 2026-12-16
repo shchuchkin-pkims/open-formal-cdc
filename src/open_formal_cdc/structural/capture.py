@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Exact common load guard for small, bitwise register cones."""
-from functools import lru_cache
+from functools import lru_cache, reduce
+from operator import or_
 
 
 class Unsupported(ValueError):
@@ -50,7 +51,14 @@ def common_guard(analyzer, src, dst, limit=8):
         cell = graph.drv_cell(bit)
         if cell is None or cell.is_ff:
             if cell is None:
-                local = analyzer.input_domain.get(graph.driver[bit].name) == domain
+                port = graph.driver[bit].name
+                if port in analyzer.reset_ports:
+                    # Do not guess polarity or assume a free reset is inactive.
+                    reset = analyzer.initial_resets.get(port)
+                    if reset and reset[0] == analyzer.ff_clock.get(dst.name):
+                        return ("const", reset[1])
+                    raise Unsupported("unconstrained reset in data cone")
+                local = analyzer.input_domain.get(port) == domain
             else:
                 local = analyzer.domain(cell) == domain
             if not local or graph.bit_name(bit).startswith("<bit "):
@@ -61,10 +69,17 @@ def common_guard(analyzer, src, dst, limit=8):
             return ("input", bit)
         op, pins = cell.type, cell.conns
         i = graph.driver[bit].index
-        if op not in ("$and", "$or", "$xor", "$xnor", "$not", "$buf", "$mux", "$ne", "$eq"):
+        if op in ("$eq", "$ne", "$logic_not", "$logic_and", "$logic_or"):
+            left, right = pins["A"], pins.get("B", [])
+            if (len(pins["Y"]) != 1 or not left or (op != "$logic_not" and not right)
+                    or (op in ("$eq", "$ne") and len(left) != len(right))):
+                raise Unsupported("unsupported Boolean operand widths")
+            seen.add(bit)
+            children = tuple(expr(b, index) for b in left + right)
+            seen.remove(bit)
+            return (op, len(left), *children)
+        if op not in ("$and", "$or", "$xor", "$xnor", "$not", "$buf", "$mux"):
             raise Unsupported(op)
-        if op in ("$eq", "$ne") and len(pins["A"]) != 1:
-            raise Unsupported("vector comparison")
         ports = ("A",) if op in ("$buf", "$not") else ("A", "B")
         if any(len(pins[p]) != len(pins["Y"]) for p in ports):
             raise Unsupported("implicit width conversion")
@@ -94,6 +109,19 @@ def common_guard(analyzer, src, dst, limit=8):
             return columns[args[0]]
         if op == "const":
             return mask * args[0]
+        if op in ("$eq", "$ne", "$logic_not", "$logic_and", "$logic_or"):
+            width = args[0]
+            values = [evaluate(child, source, state) for child in args[1:]]
+            left, right = values[:width], values[width:]
+            if op in ("$eq", "$ne"):
+                different = reduce(or_, (x ^ y for x, y in zip(left, right, strict=True)))
+                return different if op == "$ne" else mask ^ different
+            # OR-reduce each vector separately for every truth-table row.
+            a = reduce(or_, left)
+            if op == "$logic_not":
+                return mask ^ a
+            b = reduce(or_, right)
+            return a & b if op == "$logic_and" else a | b
         a, *rest = [evaluate(arg, source, state) for arg in args]
         if op == "$buf":
             return a
@@ -106,7 +134,7 @@ def common_guard(analyzer, src, dst, limit=8):
             return a & b
         if op == "$or":
             return a | b
-        return a ^ b ^ (mask if op in ("$eq", "$xnor") else 0)
+        return a ^ b ^ (mask if op == "$xnor" else 0)
 
     candidate = evaluate(cones[0], mask, 0)
     for i, tree in enumerate(cones):

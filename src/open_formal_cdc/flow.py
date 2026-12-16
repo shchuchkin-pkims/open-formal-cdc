@@ -420,6 +420,8 @@ def structural(cfg: Config, out: Path, variants, only: list[str] | None = None):
                       cfg.clock_domains or None, cfg.outputs or None,
                       {c["module"]: cell_spec_from_config(c) for c in cfg.cells} or None)
             st = analyze(*inputs,
+                         initial_resets={r.port: (r.clock, int(r.active_low)) for r in vcfg.resets
+                                         if r.clock and r.mode == "init"},
                          functional_capture=vcfg.options.functional_capture,
                          select_paths=vcfg.options.indexed_capture.get("select_paths", False),
                          ring_checks=vcfg.options.ring_checks,

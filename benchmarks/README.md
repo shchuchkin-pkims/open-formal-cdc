@@ -224,6 +224,28 @@ The report scores each labeled root cause once, lists additional structural path
 
 The recorded run finds 6/6 labeled root causes and produces all three targeted M4 counterexamples in 80.66 s sequentially. The small Gray property is proven. Its handshake and enable checks produce counterexamples under the stated input environment, so the upstream safe label requires a protocol assumption and is not presented as a formal proof. Results: [summary](results/crux_summary.md), [JSON](results/crux_results.json).
 
+## Capture experiments
+
+The [external channel runner](replication/families.py) uses pinned revisions and SHA-256 hashes from [the initial list](replication/families.json) and [the supplementary list](replication/supplement.json). Two projects occur in both lists because the second run includes syntax and declaration-order fixes. Both tools receive the same prepared RTL for a given configuration.
+
+Run these commands from the repository root with the project Python environment and OSS CAD Suite on your path. Each output directory must be new.
+
+```bash
+export PYTHONPATH="$PWD/src"
+mkdir -p build
+out=$(mktemp -d -p "$PWD/build" capture.XXXXXXXX)
+r=benchmarks/replication
+python3 "$r/families.py" build/inputs "$out/initial" --fetch
+python3 "$r/families.py" build/inputs "$out/supplement" --fetch --supplement
+python3 "$r/bits.py" "$out/initial" "$out/supplement" "$out/bits"
+```
+
+Use `--prepare-only` with the first two commands to verify and materialize inputs without launching solvers. Drop `--fetch` when the cache is populated. The bit sweep requires the prepared RTL from both lists. A counterexample on the original design prevents attributing a later failure to the mutation alone.
+
+The optional `--jasper` flag on the first two commands invokes the commercial CDC flow. [matched.py](replication/matched.py) runs a different experiment with Jasper FPV and SymbiYosys. It accepts a completed [paired channel run](paired/README.md) and a fresh output directory. The four receiver styles share the same explicit assertion cone for a given transmitter. Treat the results as two proof problems with four representations each.
+
+For a decoder comparison, the original decoder is available at `e348573`. Use [recheck.py](replication/recheck.py) with the new decoder on the exact same inputs, then check the hashes in `frozen.json`. The extension was developed after inspecting the initial runs. Testing it on those inputs measures the effect of the change on that sample.
+
 ## 11. Repository layout
 
 ```text
@@ -234,6 +256,7 @@ benchmarks/
   score.py                  # fault scoring and generated Markdown tables
   results/                  # normalized JSON and generated summaries
   real_ip/                  # pinned RISC-V and AXI SPI configurations and fetcher
+  replication/              # external channel inputs, comparison and replay drivers
   synthetic/                # scalable CDC array with known-good and faulty variants
   large/                    # cross-tool large-design runner and results
   build/                    # generated RTL, logs, projects, and traces; not committed

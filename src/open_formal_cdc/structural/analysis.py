@@ -249,6 +249,7 @@ class Analyzer:
                  cells: dict[str, CellSpec] | None = None):
         self.g = g
         self.functional_capture = False
+        self.initial_resets: dict[str, tuple[str, int]] = {}
         self.select_paths = False
         self.ring_checks = False
         self.reload_checks = False
@@ -1872,8 +1873,10 @@ class Analyzer:
 def analyze(g: Graph, clocks: list[Clock], inputs: list[Input], reset_ports: set[str],
             clock_domain: dict[str, str] | None = None, outputs: dict[str, str] | None = None,
             cells: dict[str, CellSpec] | None = None, *, functional_capture=False,
-            toggle_checks=False, select_paths=False, ring_checks=False, reload_checks=False) -> Structure:
+            toggle_checks=False, select_paths=False, ring_checks=False, reload_checks=False,
+            initial_resets: dict[str, tuple[str, int]] | None = None) -> Structure:
     analyzer = Analyzer(g, clocks, inputs, reset_ports, clock_domain, outputs, cells)
+    analyzer.initial_resets = initial_resets or {}
     analyzer.functional_capture = functional_capture
     analyzer.select_paths = select_paths
     analyzer.ring_checks = ring_checks
